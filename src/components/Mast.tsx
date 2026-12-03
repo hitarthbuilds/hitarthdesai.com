@@ -1,5 +1,6 @@
 "use client";
 
+import { PROFILE } from "@/content/profile";
 import { useEffect, useRef, useState } from "react";
 import { scrollToTarget } from "./Motion";
 import { Clock } from "./Clock";
@@ -175,9 +176,9 @@ export function Mast() {
             Surat, India · <Clock />
           </span>
           <span className="menu-social">
-            <a href="https://www.linkedin.com/in/hitarth-desai10/">LinkedIn</a>
-            <a href="https://github.com/hitarthbuilds">GitHub</a>
-            <a href="https://x.com/hitarthbuilds">X</a>
+            <a href={PROFILE.linkedin}>LinkedIn</a>
+            <a href={PROFILE.github}>GitHub</a>
+            <a href={PROFILE.x}>X</a>
           </span>
         </div>
       </dialog>

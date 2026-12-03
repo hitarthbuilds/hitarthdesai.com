@@ -13,9 +13,9 @@ const PAGES = [
 const ELSEWHERE = [
   { href: PROFILE.linkedin, label: "LinkedIn" },
   { href: PROFILE.github, label: "GitHub" },
-  { href: "https://x.com/hitarthbuilds", label: "X" },
-  { href: "https://huggingface.co/hitarthbuilds", label: "Hugging Face" },
-  { href: "https://pypi.org/user/hitarth_builds_10/", label: "PyPI" },
+  { href: PROFILE.x, label: "X" },
+  { href: PROFILE.huggingface, label: "Hugging Face" },
+  { href: PROFILE.pypi, label: "PyPI" },
 ];
 
 /**

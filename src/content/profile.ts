@@ -8,10 +8,13 @@ export const PROFILE = {
     "Hitarth Desai builds production AI infrastructure, document intelligence and data systems. Explore engineering projects, client work, and field notes.",
   linkedin: "https://www.linkedin.com/in/hitarth-desai10/",
   github: "https://github.com/hitarthbuilds",
+  x: "https://x.com/hitarthbuilds",
+  huggingface: "https://huggingface.co/hitarthbuilds",
+  pypi: "https://pypi.org/user/hitarth_builds_10/",
   /** Every profile that should resolve to the same person in search (schema.org sameAs). */
   sameAs: [
     "https://github.com/hitarthbuilds",
-    "https://www.linkedin.com/in/hitarth-desai10",
+    "https://www.linkedin.com/in/hitarth-desai10/",
     "https://huggingface.co/hitarthbuilds",
     "https://x.com/hitarthbuilds",
     "https://pypi.org/user/hitarth_builds_10/",
