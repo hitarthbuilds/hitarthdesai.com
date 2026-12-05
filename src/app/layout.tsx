@@ -4,6 +4,7 @@ import { PROFILE } from "@/content/profile";
 import { IS_CANONICAL_HOST } from "@/lib/site";
 import { Motion } from "@/components/Motion";
 import { Cursor } from "@/components/Cursor";
+import { Analytics } from "@/components/Analytics";
 import "@/styles/base.css";
 import "@/styles/motion.css";
 
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
       <body>
+        <Analytics />
         <Motion />
         {children}
         <Cursor />
