@@ -182,14 +182,19 @@ function areaOf(el: Element): string {
   return block?.classList[0] ?? block?.tagName.toLowerCase() ?? "page";
 }
 
-/** Visible label of a link or button, skipping aria-hidden copies (the rolling hover labels). */
+/**
+ * Visible label of a link or button, skipping aria-hidden copies (the rolling hover labels) and
+ * superscript counts (the work filters' "05").
+ */
 function labelOf(el: Element): string {
   const aria = el.getAttribute("aria-label");
   if (aria) return aria.trim();
   let text = "";
   const walk = (node: Node) => {
     if (node.nodeType === Node.TEXT_NODE) text += node.textContent;
-    else if (node instanceof Element && node.getAttribute("aria-hidden") !== "true") node.childNodes.forEach(walk);
+    else if (node instanceof Element && node.getAttribute("aria-hidden") !== "true" && !/^(SUP|SUB)$/.test(node.tagName)) {
+      node.childNodes.forEach(walk);
+    }
   };
   el.childNodes.forEach(walk);
   return text.replace(/\s+/g, " ").trim();
