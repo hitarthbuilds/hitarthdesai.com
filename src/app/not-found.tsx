@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <div className="case-body">
       <SubHeader back={{ href: "/", label: "Home" }} />
-      <main id="main" className="blog-main">
+      <main id="main" className="blog-main" data-not-found="">
         <div className="nf">
           <Pressure text="404" className="nf-code pz--fill" />
           <section className="blog-intro" aria-labelledby="nf-title">
