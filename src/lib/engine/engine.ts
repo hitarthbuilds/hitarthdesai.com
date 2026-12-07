@@ -124,11 +124,17 @@ async function qualify(settings: Settings, left: () => number) {
   const [{ today }] = await q<{ today: number }>(`select count(*)::int as today from leads where qualified_at > now() - interval '24 hours'`);
   const allowance = Math.min(12, settings.draftsPerDay - today);
   if (allowance <= 0) return "";
-  // One post per company per run; the others become duplicates once the first is scored. Posts that
-  // give an address (or a company site to find one on) go first, since only those can be emailed.
+  // One post per company per run; the others become duplicates once the first is scored. The most
+  // promising go first: Hacker News posts (mostly startups), posts that give an address, and posts
+  // open to freelancers or contractors.
   const leads = await q<Lead>(
     `select * from (select distinct on (lower(company)) * from leads where status = 'new' order by lower(company), posted_at desc nulls last) t
-     order by cardinality(found_emails) > 0 desc, company_url is not null desc, posted_at desc nulls last, id desc limit $1`,
+     order by (case when source = 'hn' then 2 else 0 end)
+            + (case when cardinality(found_emails) > 0 then 2 else 0 end)
+            + (case when company_url is not null then 1 else 0 end)
+            + (case when description ~* '(freelanc|contractor|contract (role|basis|position|work)|agency|agencies)' then 1 else 0 end) desc,
+            posted_at desc nulls last, id desc
+     limit $1`,
     [allowance],
   );
   if (!leads.length) return "";
