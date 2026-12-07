@@ -1,0 +1,30 @@
+# Runs the outreach engine on hitarthdesai.com every 15 minutes: reads replies, sends what's due,
+# looks for new job posts and drafts emails. Vercel's free plan only allows daily crons, so the
+# schedule lives here. Needs the repository secret ENGINE_CRON_SECRET (same value as CRON_SECRET
+# in Vercel). Start or pause sending from /admin; this only wakes the engine up.
+name: Outreach engine
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: outreach-engine
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Run the engine
+        env:
+          CRON_SECRET: ${{ secrets.ENGINE_CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "ENGINE_CRON_SECRET isn't set; skipping."; exit 0; fi
+          curl -fsS --max-time 320 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://hitarthdesai.com/api/engine/tick

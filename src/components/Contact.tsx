@@ -32,9 +32,17 @@ export function Contact() {
             <Words text={"Let’s build\nsomething reliable"} tail={<span className="dot">.</span>} />
           </h2>
           <div className="finale-cta">
-            <p className="finale-lede" data-reveal="up">
-              For AI systems roles, freelance projects, or a conversation about something I’ve built.
-            </p>
+            <div className="finale-say">
+              <p className="finale-lede" data-reveal="up">
+                For AI systems roles, freelance projects, or a conversation about something I’ve built.
+              </p>
+              <a className="resume-link" href={PROFILE.resume} download="Hitarth-Desai-Resume.pdf" data-reveal="up">
+                <span className="roll">
+                  <span>Download résumé (PDF) ↓</span>
+                  <span aria-hidden="true">Download résumé (PDF) ↓</span>
+                </span>
+              </a>
+            </div>
             <a className="contact-round" href={PROFILE.linkedin} aria-label="Message Hitarth Desai on LinkedIn" data-reveal="up" data-cursor="Say hi">
               <svg className="contact-ring" viewBox="0 0 100 100" aria-hidden="true">
                 <path id="contact-ring-path" d="M50 50m-39 0a39 39 0 1 1 78 0a39 39 0 1 1-78 0" fill="none" />

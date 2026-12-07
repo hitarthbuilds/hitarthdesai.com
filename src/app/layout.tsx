@@ -5,6 +5,7 @@ import { IS_CANONICAL_HOST } from "@/lib/site";
 import { Motion } from "@/components/Motion";
 import { Cursor } from "@/components/Cursor";
 import { Analytics } from "@/components/Analytics";
+import { SiteOnly } from "@/components/SiteOnly";
 import "@/styles/base.css";
 import "@/styles/motion.css";
 
@@ -51,11 +52,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
       <body>
-        <Analytics />
-        <Motion />
+        <SiteOnly>
+          <Analytics />
+          <Motion />
+        </SiteOnly>
         {children}
-        <Cursor />
-        <div className="grain" aria-hidden="true" />
+        <SiteOnly>
+          <Cursor />
+          <div className="grain" aria-hidden="true" />
+        </SiteOnly>
       </body>
     </html>
   );

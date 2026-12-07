@@ -175,6 +175,9 @@ export function Mast() {
             Surat, India · <Clock />
           </span>
           <span className="menu-social">
+            <a href="/Hitarth-Desai-Resume.pdf" download="Hitarth-Desai-Resume.pdf">
+              Résumé
+            </a>
             <a href="https://www.linkedin.com/in/hitarth-desai10/">LinkedIn</a>
             <a href="https://github.com/hitarthbuilds">GitHub</a>
             <a href="https://x.com/hitarthbuilds">X</a>

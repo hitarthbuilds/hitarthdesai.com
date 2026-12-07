@@ -249,6 +249,9 @@
 /* Lede and arrow share a line, so the portrait below has the room it needs. */
 .finale-cta{display:flex;align-items:center;justify-content:center;gap:clamp(18px,2.4vw,36px);text-align:left}
 .finale-cta>.contact-round{flex:none}
+.finale-say{display:grid;justify-items:start;gap:14px}
+.resume-link{color:#efefef;text-decoration:none;border-bottom:1px solid #6a6a6a;padding-bottom:4px;font:400 .76rem/1 var(--mono);text-transform:uppercase;letter-spacing:.09em;transition:border-color .3s}
+.resume-link:is(:hover,:focus-visible){border-color:#efefef}
 .finale-cols{display:contents}
 .finale-col{grid-row:2;grid-column:1;align-self:end;position:relative;z-index:2;display:grid;justify-items:start;align-content:end;gap:2px;padding:clamp(40px,6vw,90px) 0 clamp(22px,3vw,40px)}
 .finale-col--end{grid-column:3;justify-items:end;text-align:right}
@@ -271,6 +274,7 @@
 @media (max-width:760px){
   .finale-card{min-height:0;padding-top:46px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto}
   .finale-cta{flex-direction:column;text-align:center}
+  .finale-say{justify-items:center}
   .finale-col{padding:36px 0 0}
   .finale-col--end{grid-column:2}
   .finale-portrait{grid-column:1/-1;grid-row:3/4;justify-self:center;width:min(88vw,420px)}

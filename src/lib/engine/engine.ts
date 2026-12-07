@@ -1,0 +1,326 @@
+import "server-only";
+import { acquireLock, q, releaseLock, startRun } from "./db";
+import { draftWithClaude, findContactWithClaude, hasClaude } from "./claude";
+import { FREE_MAIL, pageMentions, rankEmail, sameDomain, scrapeSiteEmails } from "./enrich";
+import { scanInbox } from "./inbox";
+import { hasGmail, sendEmail } from "./mailer";
+import { getSettings, getState, setState, type Settings } from "./settings";
+import { SOURCES, SOURCE_NAMES } from "./sources";
+import { cancelScheduled, isSuppressed, queueLead, saveDrafts, setLeadStatus, suppress, type Email, type Lead } from "./store";
+import { domainOf, extractEmails, isCompanyDomain, looksExcluded, type RawLead } from "./text";
+
+/**
+ * One engine run, every 15 minutes (GitHub Actions calls /api/engine/tick). In order: read the
+ * inbox for replies and bounces, send whatever is due, look for new job posts twice a day, then
+ * score and draft new leads with Claude until the time budget runs out, and queue the good ones.
+ */
+const DISCOVER_EVERY_MS = 12 * 3_600_000;
+const MAX_POST_AGE_DAYS = 30;
+
+type Options = { discover?: boolean; send?: boolean; budgetMs?: number };
+
+export async function runEngine(options: Options = {}) {
+  if (!(await acquireLock("engine", 295))) return "Skipped: another run is still going.";
+  const finish = await startRun(options.discover ? "manual" : "tick");
+  const started = Date.now();
+  const budget = options.budgetMs ?? 230_000;
+  const left = () => budget - (Date.now() - started);
+  // Each step reports in a plain sentence, or "" when there's nothing worth showing on the dashboard.
+  const log: string[] = [];
+  const problems: string[] = [];
+  const step = async (what: string, fn: () => Promise<string>) => {
+    try {
+      log.push(await fn());
+    } catch (error) {
+      problems.push(`Couldn’t ${what}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
+  try {
+    const settings = await getSettings();
+    await step("check the inbox", scanInbox);
+    if (options.send !== false) await step("send emails", () => sendDue(settings));
+    const last = await getState<number>("discovered_at");
+    // "Run now" may search again after 2 hours; Remotive asks for no more than four calls a day.
+    if (!last || Date.now() - last > (options.discover ? 2 * 3_600_000 : DISCOVER_EVERY_MS)) await step("look for new job posts", () => discover(settings));
+    await step("check job posts with Claude", () => qualify(settings, () => left() > 60_000));
+    if (settings.autoQueue) await step("line up emails", queueReady);
+    const summary = log.filter(Boolean).join(" ");
+    await finish(summary, problems.length ? problems.join(" ") : undefined);
+    return [summary, ...problems].filter(Boolean).join(" ");
+  } catch (error) {
+    await finish(log.filter(Boolean).join(" "), error);
+    throw error;
+  } finally {
+    await releaseLock("engine");
+  }
+}
+
+// ── Discover ────────────────────────────────────────────────────────────────
+
+async function discover(settings: Settings) {
+  const counts: string[] = [];
+  const down: string[] = [];
+  let total = 0;
+  const cutoff = Date.now() - MAX_POST_AGE_DAYS * 86_400_000;
+  for (const [key, fetchSource] of Object.entries(SOURCES)) {
+    const name = SOURCE_NAMES[key as RawLead["source"]];
+    let raw: RawLead[];
+    try {
+      raw = await fetchSource(settings.keywords);
+    } catch {
+      down.push(name);
+      continue;
+    }
+    const rows = raw
+      .filter((lead) => !lead.postedAt || Number.isNaN(lead.postedAt.getTime()) || lead.postedAt.getTime() > cutoff)
+      .map((lead) => {
+        const host = domainOf(lead.companyUrl);
+        const domain = isCompanyDomain(host) ? host : null;
+        const excluded = looksExcluded({ location: lead.location, domain }, settings.excludeCountries);
+        return {
+          source: lead.source,
+          source_id: lead.sourceId,
+          company: lead.company.slice(0, 200),
+          role: lead.role?.slice(0, 300) ?? null,
+          location: lead.location?.slice(0, 300) ?? null,
+          url: lead.url ?? null,
+          company_url: domain ? lead.companyUrl : null,
+          domain,
+          description: lead.description,
+          found_emails: extractEmails(lead.description),
+          status: excluded ? "filtered" : "new",
+          reason: excluded ? `Looks based in ${settings.excludeCountries.join(" or ")}.` : null,
+          posted_at: lead.postedAt && !Number.isNaN(lead.postedAt.getTime()) ? lead.postedAt.toISOString() : null,
+        };
+      });
+    let added = 0;
+    for (let i = 0; i < rows.length; i += 40) {
+      const inserted = await q(
+        `insert into leads (source, source_id, company, role, location, url, company_url, domain, description, found_emails, status, reason, posted_at)
+         select source, source_id, company, role, location, url, company_url, domain, description,
+                coalesce(array(select jsonb_array_elements_text(found_emails)), '{}'), status, reason, posted_at
+         from jsonb_to_recordset($1::jsonb) as x(source text, source_id text, company text, role text, location text, url text,
+              company_url text, domain text, description text, found_emails jsonb, status text, reason text, posted_at timestamptz)
+         on conflict (source, source_id) do nothing
+         returning id`,
+        [JSON.stringify(rows.slice(i, i + 40))],
+      );
+      added += inserted.length;
+    }
+    total += added;
+    if (added) counts.push(`${added} on ${name}`);
+  }
+  await setState("discovered_at", Date.now());
+  const note = down.length ? ` (${down.join(" and ")} didn’t respond)` : "";
+  return total ? `Found ${total} new job post${total === 1 ? "" : "s"}: ${counts.join(", ")}${note}.` : `Checked the job boards; nothing new${note}.`;
+}
+
+// ── Score and draft ─────────────────────────────────────────────────────────
+
+async function qualify(settings: Settings, haveTime: () => boolean) {
+  if (!hasClaude()) return "";
+  const [{ today }] = await q<{ today: number }>(`select count(*)::int as today from leads where qualified_at > now() - interval '24 hours'`);
+  const allowance = Math.min(12, settings.draftsPerDay - today);
+  if (allowance <= 0) return "";
+  // One post per company per run; the others become duplicates once the first is scored.
+  const leads = await q<Lead>(
+    `select * from (select distinct on (lower(company)) * from leads where status = 'new' order by lower(company), posted_at desc nulls last) t
+     order by posted_at desc nulls last, id desc limit $1`,
+    [allowance],
+  );
+  if (!leads.length) return "";
+
+  let scored = 0;
+  let good = 0;
+  // Three at a time keeps a run well inside the function's time limit.
+  for (let i = 0; i < leads.length && haveTime(); i += 3) {
+    const results = await Promise.allSettled(leads.slice(i, i + 3).map((lead) => qualifyOne(settings, lead)));
+    for (const [j, result] of results.entries()) {
+      if (result.status === "fulfilled") {
+        scored++;
+        if (result.value) good++;
+      } else {
+        await setLeadStatus(leads[i + j].id, "error", `Scoring failed: ${String(result.reason?.message ?? result.reason).slice(0, 300)}`);
+      }
+    }
+  }
+  if (!scored) return "";
+  return `Claude read ${scored} job post${scored === 1 ? "" : "s"}: ${good ? `${good} good fit${good === 1 ? "" : "s"} with an email address` : "no new good fits with an address"}.`;
+}
+
+/** Scores and drafts one lead. Returns true when it ended up with an address and drafts. */
+async function qualifyOne(settings: Settings, lead: Lead) {
+  const duplicate = await q(
+    `select 1 from leads where id <> $1 and lower(company) = lower($2) and status not in ('new', 'filtered', 'error') limit 1`,
+    [lead.id, lead.company],
+  );
+  if (duplicate.length) {
+    await setLeadStatus(lead.id, "duplicate", "Already have a lead for this company.");
+    return false;
+  }
+
+  const site = await scrapeSiteEmails(lead.company_url);
+  const candidates = [...new Set([...lead.found_emails, ...site])];
+  const draft = await draftWithClaude(settings, {
+    source: SOURCE_NAMES[lead.source as RawLead["source"]] ?? lead.source,
+    company: lead.company,
+    role: lead.role,
+    location: lead.location,
+    url: lead.url,
+    companyUrl: lead.company_url,
+    description: lead.description,
+    candidates,
+  });
+  await q(`update leads set qualified_at = now(), found_emails = $2 where id = $1`, [lead.id, candidates]);
+  if (!draft) {
+    await setLeadStatus(lead.id, "error", "Claude declined to score this post.");
+    return false;
+  }
+
+  const score = Math.max(0, Math.min(100, Math.round(draft.fit_score)));
+  await q(`update leads set score = $2, country = $3, contact_name = $4, reason = $5, updated_at = now() where id = $1`, [
+    lead.id,
+    score,
+    draft.company_country,
+    draft.contact_name,
+    draft.fit_reason,
+  ]);
+  if (draft.based_in_excluded_country) {
+    await setLeadStatus(lead.id, "filtered", `Based in ${draft.company_country}. ${draft.fit_reason}`);
+    return false;
+  }
+  if (draft.is_recruiter_or_agency) {
+    await setLeadStatus(lead.id, "filtered", `Recruiter or agency. ${draft.fit_reason}`);
+    return false;
+  }
+  if (score < settings.minScore || !draft.subject || !draft.body) {
+    await setLeadStatus(lead.id, "low_fit");
+    return false;
+  }
+
+  // The address: Claude's pick from the candidates, else a web search within the daily allowance.
+  let email = candidates.find((c) => c.toLowerCase() === draft.contact_email?.toLowerCase()) ?? null;
+  let domain = lead.domain;
+  if (!email) {
+    const found = await lookUpContact(settings, lead);
+    if (found) ({ email, domain } = found);
+  }
+  if (email && !domain && !FREE_MAIL.test(email)) domain = email.split("@")[1];
+  await q(`update leads set contact_email = $2, domain = $3 where id = $1`, [lead.id, email, domain]);
+
+  await saveDrafts(lead.id, email ?? "", draft.subject, [draft.body, draft.followup_1, draft.followup_2].slice(0, 1 + settings.followUpDays.length));
+  if (!email) {
+    await setLeadStatus(lead.id, "no_contact");
+    return false;
+  }
+  if (await isSuppressed(email)) {
+    await setLeadStatus(lead.id, "suppressed", "Address is on the do-not-contact list.");
+    return false;
+  }
+  await setLeadStatus(lead.id, "ready");
+  return true;
+}
+
+/** Claude web search for a published address, checked against the page it says it came from. */
+async function lookUpContact(settings: Settings, lead: Lead) {
+  const [{ today }] = await q<{ today: number }>(`select count(*)::int as today from leads where looked_up_at > now() - interval '24 hours'`);
+  if (today >= settings.webLookupsPerDay) return null;
+  await q(`update leads set looked_up_at = now() where id = $1`, [lead.id]);
+  const result = await findContactWithClaude({
+    company: lead.company,
+    role: lead.role,
+    url: lead.url,
+    companyUrl: lead.company_url,
+    description: lead.description,
+  });
+  if (!result?.email || result.confidence === "low") return null;
+  const email = result.email.trim().toLowerCase();
+  const domain = domainOf(result.website) ?? lead.domain;
+  if (!domain || !isCompanyDomain(domain) || !sameDomain(email, domain)) return null;
+  if (!(await pageMentions(result.source_url, email))) return null;
+  if (rankEmail(email) >= 3) return null;
+  await q(`update leads set company_url = coalesce(company_url, $2) where id = $1`, [lead.id, result.website]);
+  return { email, domain };
+}
+
+// ── Queue ───────────────────────────────────────────────────────────────────
+
+async function queueReady() {
+  const leads = await q<{ id: string }>(`select id from leads where status = 'ready' order by score desc nulls last, id limit 50`);
+  let queued = 0;
+  for (const lead of leads) if (!(await queueLead(lead.id))) queued++;
+  return queued ? `Lined up ${queued} compan${queued === 1 ? "y" : "ies"} to email.` : "";
+}
+
+// ── Send ────────────────────────────────────────────────────────────────────
+
+export function inSendingWindow(settings: Settings, now = new Date()) {
+  const day = now.getUTCDay();
+  if (settings.weekdaysOnly && (day === 0 || day === 6)) return false;
+  const hour = now.getUTCHours();
+  const { windowStartUtc: start, windowEndUtc: end } = settings;
+  return start <= end ? hour >= start && hour < end : hour >= start || hour < end;
+}
+
+export async function sentInLastDay() {
+  const [{ n }] = await q<{ n: number }>(`select count(*)::int as n from emails where status = 'sent' and sent_at > now() - interval '24 hours'`);
+  return n;
+}
+
+async function sendDue(settings: Settings) {
+  if (settings.paused || !hasGmail() || !inSendingWindow(settings)) return "";
+  const room = Math.min(settings.perRun, settings.dailyCap - (await sentInLastDay()));
+  if (room <= 0) return "";
+
+  let sent = 0;
+  for (let i = 0; i < room; i++) {
+    const [email] = await q<Email>(
+      `update emails set status = 'sending'
+       where id = (
+         select e.id from emails e join leads l on l.id = e.lead_id
+         where e.status = 'scheduled' and e.send_after <= now() and l.status in ('queued', 'contacted')
+         order by e.step desc, e.send_after
+         limit 1 for update of e skip locked
+       )
+       returning *`,
+    );
+    if (!email) break;
+    if (await isSuppressed(email.to_email)) {
+      await q(`update emails set status = 'cancelled', error = 'Address is on the do-not-contact list' where id = $1`, [email.id]);
+      await cancelScheduled(email.lead_id);
+      continue;
+    }
+    const [first] = email.step > 0 ? await q<Email>(`select * from emails where lead_id = $1 and step = 0`, [email.lead_id]) : [];
+    try {
+      if (i > 0) await new Promise((r) => setTimeout(r, 4_000 + Math.random() * 11_000));
+      const messageId = await sendEmail(settings, {
+        to: email.to_email,
+        subject: first?.subject ?? email.subject,
+        body: email.body,
+        replyTo: first?.message_id ?? null,
+      });
+      await q(`update emails set status = 'sent', sent_at = now(), message_id = $2, error = null where id = $1`, [email.id, messageId]);
+      const delay = settings.followUpDays[email.step];
+      const next = delay
+        ? await q(
+            `update emails set send_after = now() + make_interval(days => $3) + make_interval(mins => $4)
+             where lead_id = $1 and step = $2 and status = 'scheduled' returning id`,
+            [email.lead_id, email.step + 1, delay, Math.floor(Math.random() * 180)],
+          )
+        : [];
+      await setLeadStatus(email.lead_id, next.length ? "contacted" : "done");
+      sent++;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      await q(`update emails set status = 'failed', error = $2 where id = $1`, [email.id, message.slice(0, 1000)]);
+      // A rejected recipient is as good as a bounce; anything else (quota, auth) stops this run.
+      if (/\b55[0-3]\b.*(user|recipient|mailbox|address)/i.test(message)) {
+        await suppress(email.to_email, "bounced");
+        continue;
+      }
+      return `${sent ? `Sent ${sent} email${sent === 1 ? "" : "s"}, then` : "Tried to send, but"} Gmail refused: ${message.slice(0, 200)}`;
+    }
+  }
+  return sent ? `Sent ${sent} email${sent === 1 ? "" : "s"}.` : "";
+}

@@ -1,0 +1,101 @@
+import "server-only";
+import { q } from "./db";
+
+/** Everything the engine can be tuned with from /admin/settings. */
+export type Settings = {
+  /** Sending stops while paused; finding and drafting carry on. */
+  paused: boolean;
+  /** Queue every good lead with an address automatically; off means you approve each one. */
+  autoQueue: boolean;
+  /** Most emails (first touches and follow-ups) sent in any 24 hours. */
+  dailyCap: number;
+  /** Most emails sent per engine run (runs every 15 minutes). */
+  perRun: number;
+  /** Leads scoring below this are kept but never emailed. */
+  minScore: number;
+  /** Days after the previous email that each follow-up goes out. Empty means no follow-ups. */
+  followUpDays: number[];
+  /** Sending hours, in UTC (13–21 covers European afternoons and US mornings). */
+  windowStartUtc: number;
+  windowEndUtc: number;
+  /** Skip Saturdays and Sundays (UTC). */
+  weekdaysOnly: boolean;
+  /** Countries whose companies are never contacted. */
+  excludeCountries: string[];
+  /** A job post must mention one of these to be considered at all. */
+  keywords: string[];
+  /** Most leads Claude scores and writes emails for per day (about 5 cents each). */
+  draftsPerDay: number;
+  /** Most Claude web searches for a missing contact email per day (about 10 cents each). */
+  webLookupsPerDay: number;
+  /** What you're offering. Claude builds every email around this. */
+  offer: string;
+  /** Added under every email, above the unsubscribe line. */
+  signature: string;
+  /** Postal address in the footer; US law (CAN-SPAM) asks for one in commercial email. */
+  postalAddress: string;
+};
+
+export const DEFAULTS: Settings = {
+  paused: true,
+  autoQueue: true,
+  dailyCap: 30,
+  perRun: 3,
+  minScore: 70,
+  followUpDays: [4, 9],
+  windowStartUtc: 13,
+  windowEndUtc: 21,
+  weekdaysOnly: true,
+  excludeCountries: ["India"],
+  keywords: [
+    "AI",
+    "ML",
+    "LLM",
+    "GenAI",
+    "machine learning",
+    "RAG",
+    "agent",
+    "agentic",
+    "NLP",
+    "MLOps",
+    "data engineer",
+    "document",
+    "extraction",
+    "Python",
+  ],
+  draftsPerDay: 40,
+  webLookupsPerDay: 10,
+  offer:
+    "Contract AI engineering, remote. I build production LLM systems: agents with tool calling, document extraction pipelines (digital and scanned PDFs), RAG, LLM evaluation, and the Python data pipelines underneath. Usually a scoped 2–8 week project or a few days a week alongside an existing team, with overlap into US or European working hours.",
+  signature: "Hitarth Desai\nAI Systems Engineer · hitarthdesai.com\nlinkedin.com/in/hitarth-desai10",
+  postalAddress: "Surat, Gujarat, India",
+};
+
+export async function getSettings(): Promise<Settings> {
+  const rows = await q<{ value: Partial<Settings> }>(`select value from settings where key = 'engine'`);
+  return { ...DEFAULTS, ...(rows[0]?.value ?? {}) };
+}
+
+export async function saveSettings(patch: Partial<Settings>) {
+  const next = { ...(await getSettings()), ...patch };
+  await q(
+    `insert into settings (key, value) values ('engine', $1::jsonb)
+     on conflict (key) do update set value = excluded.value`,
+    [JSON.stringify(next)],
+  );
+  return next;
+}
+
+/** Small key/value state the engine keeps between runs (last discovery time and so on). */
+export async function getState<T>(key: string): Promise<T | null> {
+  const rows = await q<{ value: T }>(`select value from settings where key = $1`, [`state:${key}`]);
+  return rows[0]?.value ?? null;
+}
+
+export async function setState(key: string, value: unknown) {
+  await q(
+    `insert into settings (key, value) values ($1, $2::jsonb)
+     on conflict (key) do update set value = excluded.value`,
+    [`state:${key}`, JSON.stringify(value)],
+  );
+}

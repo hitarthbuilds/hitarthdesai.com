@@ -4,5 +4,5 @@ import { IS_CANONICAL_HOST } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
   if (!IS_CANONICAL_HOST) return { rules: { userAgent: "*", disallow: "/" } };
-  return { rules: { userAgent: "*", allow: "/" }, sitemap: `${PROFILE.url}/sitemap.xml`, host: PROFILE.url };
+  return { rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/unsubscribe", "/api/"] }, sitemap: `${PROFILE.url}/sitemap.xml`, host: PROFILE.url };
 }

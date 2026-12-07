@@ -1,0 +1,322 @@
+import Link from "next/link";
+import { q } from "@/lib/engine/db";
+import { hasClaude } from "@/lib/engine/claude";
+import { inSendingWindow, sentInLastDay } from "@/lib/engine/engine";
+import { hasGmail, senderAddress } from "@/lib/engine/mailer";
+import { getSettings, type Settings } from "@/lib/engine/settings";
+import { runNow, sendTest, setPaused } from "../actions";
+import { Submit } from "../client";
+import { Flash, ago, istHour, when } from "../ui";
+
+export const metadata = { title: "Home" };
+/** "Check now" runs the whole engine inside this page's server action. */
+export const maxDuration = 300;
+
+type Run = { id: string; started_at: string; summary: string | null; error: string | null };
+type Upcoming = { lead_id: string; company: string; step: number; send_after: string };
+const STEP = ["First email", "Follow-up 1", "Follow-up 2"];
+
+function nextWindow(settings: Settings) {
+  const start = new Date();
+  start.setUTCMinutes(0, 0, 0);
+  for (let i = 1; i < 24 * 8; i++) {
+    const t = new Date(start.getTime() + i * 3_600_000);
+    if (inSendingWindow(settings, t)) return t;
+  }
+  return null;
+}
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
+  const { ok, err } = await searchParams;
+  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }]] = await Promise.all([
+    getSettings(),
+    q<Record<string, number>>(
+      `select count(*)::int as found,
+              count(*) filter (where qualified_at is not null)::int as checked,
+              count(*) filter (where status in ('ready', 'queued', 'no_contact', 'contacted', 'done', 'replied', 'bounced', 'unsubscribed'))::int as good,
+              count(*) filter (where contact_email is not null and status in ('ready', 'queued', 'contacted', 'done', 'replied', 'bounced', 'unsubscribed'))::int as with_email,
+              count(*) filter (where status in ('contacted', 'done', 'replied', 'bounced', 'unsubscribed'))::int as emailed,
+              count(*) filter (where status = 'replied')::int as replied,
+              count(*) filter (where status = 'ready')::int as ready,
+              count(*) filter (where status = 'no_contact')::int as no_email,
+              count(*) filter (where status = 'new')::int as unchecked
+       from leads`,
+    ),
+    sentInLastDay(),
+    q<Run>(`select id, started_at, summary, error from runs where coalesce(summary, '') <> '' or error is not null order by started_at desc limit 10`),
+    q<{ id: string; company: string; contact_email: string | null; updated_at: string }>(
+      `select id, company, contact_email, updated_at from leads where status = 'replied' order by updated_at desc limit 6`,
+    ),
+    q<Upcoming>(
+      `select e.lead_id, l.company, e.step, e.send_after from emails e join leads l on l.id = e.lead_id
+       where e.status = 'scheduled' and e.send_after < 'infinity' and l.status in ('queued', 'contacted')
+       order by e.send_after limit 6`,
+    ),
+    q<{ drafts: number }>(`select count(*)::int as drafts from emails`),
+  ]);
+
+  const sender = senderAddress() || "your Gmail";
+  const claude = hasClaude();
+  const gmail = hasGmail();
+  const open = inSendingWindow(settings);
+  const next = open ? null : nextWindow(settings);
+  const hours = `${istHour(settings.windowStartUtc)} and ${istHour(settings.windowEndUtc)}`;
+  const setup = [
+    {
+      done: claude,
+      title: "Connect Claude. It reads the job posts and writes your emails.",
+      body: claude ? (
+        "Connected."
+      ) : (
+        <>
+          Create a key at console.anthropic.com (API keys), add it in Vercel as <code>ANTHROPIC_API_KEY</code> under Project → Settings → Environment
+          Variables, then redeploy. It costs about 5¢ per company checked; daily limits are in Settings.
+        </>
+      ),
+    },
+    {
+      done: gmail,
+      title: `Connect Gmail. Emails go out from ${sender}.`,
+      body: gmail ? (
+        "Connected. Replies and bounces are read from the same inbox."
+      ) : (
+        <>
+          Turn on 2-Step Verification for that Google account, create an app password at myaccount.google.com/apppasswords, and add it in Vercel as{" "}
+          <code>GMAIL_APP_PASSWORD</code>. Then redeploy.
+        </>
+      ),
+      action: gmail ? (
+        <form action={sendTest}>
+          <Submit className="btn" busy="Sending…">
+            Send me a test email
+          </Submit>
+        </form>
+      ) : null,
+    },
+    {
+      done: drafts > 0,
+      title: "Read a few of the emails it wrote.",
+      body: "Open Good fits and read what it would send. Edit any of them, or change what it says about you in Settings → Your offer.",
+      action: drafts > 0 ? (
+        <Link className="btn" href="/admin/leads?group=good">
+          See good fits
+        </Link>
+      ) : null,
+    },
+    {
+      done: !settings.paused,
+      title: "Turn sending on.",
+      body: `It starts slowly: at most ${settings.perRun} emails every 15 minutes and ${settings.dailyCap} a day.`,
+    },
+  ];
+  const setupLeft = setup.filter((s) => !s.done).length;
+
+  const funnel = [
+    { n: n.found, title: "Found", text: "job posts from 4 job boards", href: "/admin/leads" },
+    { n: n.checked, title: "Checked", text: "Claude read them against your résumé", href: "/admin/leads?group=notfit" },
+    { n: n.good, title: "Good fit", text: `scored ${settings.minScore}+ out of 100`, href: "/admin/leads?group=good" },
+    { n: n.with_email, title: "Email found", text: "an address they published", href: "/admin/leads?group=good" },
+    { n: n.emailed, title: "Emailed", text: "first email sent", href: "/admin/leads?group=emailed" },
+    { n: n.replied, title: "Replied", text: "they wrote back", href: "/admin/leads?group=replied", hot: n.replied > 0 },
+  ];
+
+  return (
+    <>
+      <div className="adm-intro">
+        <h1>Client outreach</h1>
+        <p>
+          Finds companies outside India that are hiring for AI work, has Claude write each one a short email from you, and sends it from {sender}. When
+          someone replies, it stops following up and the reply is in your Gmail.
+        </p>
+      </div>
+
+      <div className="stack">
+        <Flash ok={ok} err={err} />
+
+        <section className={`switch ${settings.paused ? "off" : "on"}`}>
+          <div className="switch-state">
+            <span className="dot" />
+            <div>
+              <h2>{settings.paused ? "Sending is off" : "Sending is on"}</h2>
+              {settings.paused ? (
+                <p>Nothing gets emailed. It still finds companies and writes drafts, so you can read them before you switch it on.</p>
+              ) : (
+                <p>
+                  Up to {settings.dailyCap} emails a day{settings.weekdaysOnly ? ", Monday to Friday" : ""}, between {hours} India time, when the US and Europe
+                  are at work. {open ? "The window is open now." : next ? `Next window opens ${when(next)}.` : ""} Sent in the last 24 hours: {sentToday}.
+                </p>
+              )}
+            </div>
+          </div>
+          <form action={setPaused}>
+            <input type="hidden" name="paused" value={settings.paused ? "0" : "1"} />
+            {settings.paused ? (
+              <>
+                <Submit className="btn btn-go btn-big" busy="Turning on…" disabled={!gmail}>
+                  Turn sending on
+                </Submit>
+                {!gmail && <p className="small muted" style={{ marginTop: 6, textAlign: "center" }}>Connect Gmail first (step 2)</p>}
+              </>
+            ) : (
+              <Submit className="btn btn-big" busy="Turning off…">
+                Turn sending off
+              </Submit>
+            )}
+          </form>
+        </section>
+
+        {setupLeft > 0 && (
+          <section className="card">
+            <div className="card-head">
+              <h2>Get it running</h2>
+              <p>
+                {setup.length - setupLeft} of {setup.length} done
+              </p>
+            </div>
+            <ol className="steps">
+              {setup.map((s, i) => (
+                <li key={s.title} className={s.done ? "done" : ""}>
+                  <span className="tick">{s.done ? "✓" : i + 1}</span>
+                  <div>
+                    <h3>{s.title}</h3>
+                    <p>{s.body}</p>
+                  </div>
+                  <div>{s.action}</div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <section className="card">
+          <div className="card-head">
+            <h2>Your pipeline</h2>
+            <p>Click a step to see those companies.</p>
+          </div>
+          <div className="funnel">
+            {funnel.map((f) => (
+              <Link key={f.title} href={f.href} className={f.hot ? "hot" : ""}>
+                <b>{f.n}</b>
+                <strong>{f.title}</strong>
+                <span>{f.text}</span>
+              </Link>
+            ))}
+          </div>
+          {n.unchecked > 0 && (
+            <p className="muted small" style={{ marginTop: 12 }}>
+              {n.unchecked} more {n.unchecked === 1 ? "post is" : "posts are"} waiting for Claude
+              {claude ? ` (it reads up to ${settings.draftsPerDay} a day).` : ". Connect Claude to start."}
+            </p>
+          )}
+        </section>
+
+        <div className="grid2">
+          <section className="card">
+            <div className="card-head">
+              <h2>Needs you</h2>
+            </div>
+            <ul className="rows">
+              {replies.map((lead) => (
+                <li key={lead.id}>
+                  <div className="grow">
+                    <Link href={`/admin/leads/${lead.id}`}>
+                      <strong>{lead.company}</strong>
+                    </Link>{" "}
+                    replied <span className="muted small">{ago(lead.updated_at)}</span>
+                  </div>
+                  {lead.contact_email && (
+                    <a
+                      className="btn"
+                      href={`https://mail.google.com/mail/u/?authuser=${encodeURIComponent(sender)}#search/${encodeURIComponent(`from:${lead.contact_email}`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Answer in Gmail
+                    </a>
+                  )}
+                </li>
+              ))}
+              {!settings.autoQueue && n.ready > 0 && (
+                <li>
+                  <div className="grow">
+                    <strong>{n.ready}</strong> email{n.ready === 1 ? " is" : "s are"} waiting for your OK.
+                  </div>
+                  <Link className="btn" href="/admin/leads?group=good">
+                    Review
+                  </Link>
+                </li>
+              )}
+              {n.no_email > 0 && (
+                <li>
+                  <div className="grow">
+                    <strong>{n.no_email}</strong> good fit{n.no_email === 1 ? " has" : "s have"} no email address. If you find one, add it and press Send.
+                  </div>
+                  <Link className="btn" href="/admin/leads?group=good">
+                    Look
+                  </Link>
+                </li>
+              )}
+              {replies.length === 0 && n.no_email === 0 && (settings.autoQueue || n.ready === 0) && (
+                <li className="empty">Nothing right now. Replies will show up here.</li>
+              )}
+            </ul>
+          </section>
+
+          <section className="card">
+            <div className="card-head">
+              <h2>Going out next</h2>
+              <Link href="/admin/outbox" className="small">
+                All emails
+              </Link>
+            </div>
+            {settings.paused && upcoming.length > 0 && <p className="muted small">Sending is off, so these are on hold.</p>}
+            <ul className="rows">
+              {upcoming.map((e) => (
+                <li key={`${e.lead_id}-${e.step}`}>
+                  <div className="grow">
+                    <Link href={`/admin/leads/${e.lead_id}`}>{e.company}</Link> <span className="muted small">· {STEP[e.step]}</span>
+                  </div>
+                  <span className="small muted">{new Date(e.send_after).getTime() <= Date.now() ? "next window" : when(e.send_after)}</span>
+                </li>
+              ))}
+              {upcoming.length === 0 && <li className="empty">Nothing lined up yet.</li>}
+            </ul>
+          </section>
+        </div>
+
+        <section className="card">
+          <div className="card-head">
+            <div>
+              <h2>What it’s been doing</h2>
+              <p className="muted small">It runs by itself every 15 minutes and looks for new job posts twice a day.</p>
+            </div>
+            <form action={runNow}>
+              <Submit className="btn" busy="Checking… this can take a few minutes">
+                Check for new companies now
+              </Submit>
+            </form>
+          </div>
+          <ul className="feed">
+            {runs.map((run) => (
+              <li key={run.id}>
+                <time>{ago(run.started_at)}</time>
+                <div>
+                  {run.summary}
+                  {run.error && <div style={{ color: "var(--bad)" }}>{run.error}</div>}
+                </div>
+              </li>
+            ))}
+            {runs.length === 0 && <li className="empty">Nothing yet.</li>}
+          </ul>
+        </section>
+
+        {(!process.env.ENGINE_SECRET || !process.env.CRON_SECRET) && (
+          <div className="notice notice-warn small">
+            Server setup isn’t finished: {[!process.env.ENGINE_SECRET && "ENGINE_SECRET", !process.env.CRON_SECRET && "CRON_SECRET"].filter(Boolean).join(" and ")}{" "}
+            missing in Vercel.
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
