@@ -7,7 +7,7 @@ import { SOURCE_NAMES } from "@/lib/engine/sources";
 import type { Email, Lead } from "@/lib/engine/store";
 import { markLeadReplied, rescoreLead, saveLead, skipLead, suppressLead } from "../../../actions";
 import { Submit } from "../../../client";
-import { FitPill, Flash, StatusPill, ago, when } from "../../../ui";
+import { FitPill, Flash, MailCheck, StatusPill, ago, when } from "../../../ui";
 
 export const metadata = { title: "Company" };
 
@@ -49,6 +49,11 @@ function standing(lead: Lead, emails: Email[], settings: Settings): [string, str
       return ["Every email in the sequence went out and they haven’t replied. Nothing more will be sent.", ""];
     case "replied":
       return ["They replied. Follow-ups are cancelled; answer them from your Gmail inbox.", "notice-ok"];
+    case "bad_email":
+      return [
+        `Good fit, but ${lead.contact_email ?? "the address"} can’t receive email: ${lead.email_check_note ?? "the check failed."} Nothing will be sent to it. If you find another address, add it below and press Save and send.`,
+        "notice-bad",
+      ];
     case "bounced":
       return ["The email bounced, so this address doesn’t work. It won’t be used again.", "notice-bad"];
     case "unsubscribed":
@@ -127,6 +132,18 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                   </a>
                 ) : (
                   <span className="muted">not found</span>
+                )}
+              </li>
+              <li>
+                <span className="muted">Email to</span>
+                {lead.contact_email ? (
+                  <span>
+                    {lead.contact_email}
+                    <MailCheck state={lead.email_check} note={lead.email_check_note} />
+                    {lead.email_check_note && <span className="muted"> · {lead.email_check_note}</span>}
+                  </span>
+                ) : (
+                  <span className="muted">none found</span>
                 )}
               </li>
               <li>
@@ -215,13 +232,13 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           </section>
         )}
 
-        <details className="card" open={lead.status === "no_contact" || emails.length === 0 || lead.status === "ready"}>
+        <details className="card" open={lead.status === "no_contact" || lead.status === "bad_email" || emails.length === 0 || lead.status === "ready"}>
           <summary>{emails.length ? "Edit the email or the address" : "Write an email yourself"}</summary>
           <form action={saveLead} style={{ marginTop: 6 }}>
             <input type="hidden" name="id" value={lead.id} />
             <label htmlFor="contact_email">Send to</label>
             <input id="contact_email" name="contact_email" type="email" defaultValue={to} list="found-emails" readOnly={firstSent} placeholder="name@company.com" />
-            <p className="hint">Use an address the company published. Leave it empty if you don’t have one.</p>
+            <p className="hint">Use an address the company published. It’s checked when you save: the domain must exist and receive email. Leave it empty if you don’t have one.</p>
             <datalist id="found-emails">
               {lead.found_emails.map((e) => (
                 <option key={e} value={e} />

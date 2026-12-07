@@ -7,7 +7,7 @@ import { gmailSetupProblem, senderAddress } from "@/lib/engine/mailer";
 import { getSettings, type Settings } from "@/lib/engine/settings";
 import { runNow, sendTest, setPaused } from "../actions";
 import { Submit } from "../client";
-import { Flash, ago, istHour, when } from "../ui";
+import { FitPill, Flash, MailCheck, StatusPill, ago, istHour, when } from "../ui";
 
 export const metadata = { title: "Home" };
 /** "Check now" runs the whole engine inside this page's server action. */
@@ -17,6 +17,17 @@ type Run = { id: string; started_at: string; summary: string | null; error: stri
 const VERCEL_ENV = "https://vercel.com/hitarthbuilds-projects/hitarthdesai-forged/settings/environment-variables";
 const ext = { target: "_blank", rel: "noreferrer" } as const;
 type Upcoming = { lead_id: string; company: string; step: number; send_after: string };
+type Fit = {
+  id: string;
+  company: string;
+  score: number;
+  status: string;
+  reason: string | null;
+  contact_email: string | null;
+  email_check: string | null;
+  email_check_note: string | null;
+  subject: string | null;
+};
 const STEP = ["First email", "Follow-up 1", "Follow-up 2"];
 
 function nextWindow(settings: Settings) {
@@ -31,7 +42,7 @@ function nextWindow(settings: Settings) {
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { ok, err } = await searchParams;
-  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }], aiHealth, gmailHealth] = await Promise.all([
+  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }], aiHealth, gmailHealth, fits] = await Promise.all([
     getSettings(),
     q<Record<string, number>>(
       `select count(*)::int as found,
@@ -58,6 +69,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
     q<{ drafts: number }>(`select count(*)::int as drafts from emails`),
     getHealth("ai"),
     getHealth("gmail"),
+    q<Fit>(
+      `select l.id, l.company, l.score, l.status, l.reason, l.contact_email, l.email_check, l.email_check_note, e.subject
+       from leads l left join emails e on e.lead_id = l.id and e.step = 0
+       where l.qualified_at is not null and l.status in ('ready', 'queued', 'no_contact', 'bad_email', 'contacted', 'done', 'replied')
+       order by l.qualified_at desc
+       limit 6`,
+    ),
   ]);
 
   const sender = senderAddress() || "your Gmail";
@@ -245,6 +263,43 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
               {n.unchecked} more {n.unchecked === 1 ? "post is" : "posts are"} waiting for the AI (it reads up to {settings.draftsPerDay} a day).
             </p>
           )}
+        </section>
+
+        <section className="card">
+          <div className="card-head">
+            <h2>Newest good fits</h2>
+            <Link href="/admin/leads?group=good" className="small">
+              All good fits
+            </Link>
+          </div>
+          <ul className="fits">
+            {fits.map((f) => (
+              <li key={f.id}>
+                <div className="fit-top">
+                  <Link href={`/admin/leads/${f.id}`}>
+                    <strong>{f.company}</strong>
+                  </Link>
+                  <span className="btn-row">
+                    <FitPill score={f.score} />
+                    <StatusPill status={f.status} />
+                  </span>
+                </div>
+                <div className="fit-mail">
+                  {f.subject && <>“{f.subject}” to </>}
+                  {f.contact_email ? (
+                    <>
+                      {f.contact_email}
+                      <MailCheck state={f.email_check} note={f.email_check_note} />
+                    </>
+                  ) : (
+                    <span className="muted">no email address found</span>
+                  )}
+                </div>
+                {f.reason && <div className="fit-why">{f.reason}</div>}
+              </li>
+            ))}
+            {fits.length === 0 && <li className="empty">None yet. They show up here as the AI reads job posts.</li>}
+          </ul>
         </section>
 
         <div className="grid2">

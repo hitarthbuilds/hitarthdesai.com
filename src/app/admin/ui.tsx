@@ -18,6 +18,16 @@ export function StatusPill({ status }: { status: string }) {
   return <span className={`pill ${TONE[status as LeadStatus] ?? ""}`}>{label}</span>;
 }
 
+/** Whether an address can receive email (see lib/engine/verify.ts). */
+export function MailCheck({ state, note }: { state: string | null | undefined; note?: string | null }) {
+  if (state !== "ok" && state !== "bad") return null;
+  return (
+    <span className={`mailcheck ${state}`} title={note ?? undefined}>
+      {state === "ok" ? "✓ receives email" : "✗ doesn’t work"}
+    </span>
+  );
+}
+
 /** The AI's 0–100 fit score, in words. */
 export function FitPill({ score }: { score: number | null }) {
   if (score == null) return <span className="muted">–</span>;

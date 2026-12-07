@@ -1,5 +1,6 @@
 import "server-only";
 import { q } from "./db";
+import { checkLeadEmail } from "./verify";
 
 /** Every state a lead moves through, worded for the admin panel. */
 export const LEAD_STATUSES = {
@@ -14,6 +15,7 @@ export const LEAD_STATUSES = {
   filtered: "Skipped automatically",
   duplicate: "Duplicate",
   skipped: "You skipped it",
+  bad_email: "Email address doesn’t work",
   bounced: "Email bounced",
   unsubscribed: "Unsubscribed",
   suppressed: "Do not contact",
@@ -45,8 +47,8 @@ export const LEAD_GROUPS = {
   },
   problems: {
     label: "Problems",
-    statuses: ["bounced", "unsubscribed", "suppressed", "error"],
-    note: "Addresses that bounced or unsubscribed, and anything that failed.",
+    statuses: ["bad_email", "bounced", "unsubscribed", "suppressed", "error"],
+    note: "Addresses that don’t work, bounced or unsubscribed, and anything that failed. None of these get emailed.",
   },
 } as const;
 export type LeadGroup = keyof typeof LEAD_GROUPS;
@@ -76,6 +78,10 @@ export type Lead = {
   updated_at: string;
   qualified_at: string | null;
   looked_up_at: string | null;
+  /** Whether the address can receive email (verify.ts): "ok", "bad", or null when not checked. */
+  email_check: "ok" | "bad" | null;
+  email_check_note: string | null;
+  email_checked_at: string | null;
 };
 
 export type Email = {
@@ -161,6 +167,12 @@ export async function queueLead(leadId: string | number) {
     await setLeadStatus(lead.id, "duplicate", "Another lead at this company was already contacted.");
     return "Another lead at this company was already contacted.";
   }
+  const check = await checkLeadEmail(lead.id, lead.contact_email);
+  if (check.state === "bad") {
+    await setLeadStatus(lead.id, "bad_email");
+    return `That address won’t work: ${check.note}`;
+  }
+  if (check.state === "unknown") return `${check.note} It’ll try again on the next run.`;
   const drafts = await q<Email>(`select * from emails where lead_id = $1 and status in ('draft', 'cancelled') order by step`, [lead.id]);
   if (!drafts.some((e) => e.step === 0)) return "There's no first email to send.";
   await q(

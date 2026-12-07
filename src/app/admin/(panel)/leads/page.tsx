@@ -2,7 +2,7 @@ import Link from "next/link";
 import { q } from "@/lib/engine/db";
 import { SOURCE_NAMES } from "@/lib/engine/sources";
 import { LEAD_GROUPS, type Lead, type LeadGroup } from "@/lib/engine/store";
-import { FitPill, Flash, StatusPill, ago } from "../../ui";
+import { FitPill, Flash, MailCheck, StatusPill, ago } from "../../ui";
 
 export const metadata = { title: "Companies" };
 
@@ -18,7 +18,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const statuses = group === "all" ? null : [...LEAD_GROUPS[group].statuses];
 
   const leads = await q<Lead>(
-    `select id, source, company, role, location, contact_email, score, status, posted_at, created_at, reason
+    `select id, source, company, role, location, contact_email, email_check, email_check_note, score, status, posted_at, created_at, reason
      from leads
      where ($1::text[] is null or status = any($1::text[]))
        and ($2::text is null or company ilike '%' || $2 || '%' or role ilike '%' || $2 || '%' or contact_email ilike '%' || $2 || '%')
@@ -89,7 +89,16 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                       <StatusPill status={lead.status} />
                       {lead.reason && <div className="why">{lead.reason}</div>}
                     </td>
-                    <td className="small clip">{lead.contact_email ?? <span className="muted">none yet</span>}</td>
+                    <td className="small clip">
+                      {lead.contact_email ? (
+                        <>
+                          {lead.contact_email}
+                          <MailCheck state={lead.email_check} note={lead.email_check_note} />
+                        </>
+                      ) : (
+                        <span className="muted">none yet</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
                 {leads.length === 0 && (

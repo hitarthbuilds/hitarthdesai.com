@@ -8,6 +8,7 @@ import { gmailKey, hasGmail, sendEmail } from "./mailer";
 import { getSettings, getState, setState, type Settings } from "./settings";
 import { SOURCES, SOURCE_NAMES } from "./sources";
 import { cancelScheduled, isSuppressed, queueLead, saveDrafts, setLeadStatus, suppress, type Email, type Lead } from "./store";
+import { checkLeadEmail } from "./verify";
 import { cleanCompany, domainOf, extractEmails, isCompanyDomain, looksExcluded, type RawLead } from "./text";
 
 /**
@@ -145,7 +146,7 @@ async function qualify(settings: Settings, left: () => number) {
   if (provider === "claude" && (await stillRefused("ai", claudeKey))) provider = "free";
 
   let scored = 0;
-  let good = 0;
+  const good: string[] = [];
   let stopped: AIUnavailable | null = null;
   const queue = [...leads];
   while (queue.length && !stopped) {
@@ -159,7 +160,7 @@ async function qualify(settings: Settings, left: () => number) {
     for (const [j, result] of results.entries()) {
       if (result.status === "fulfilled") {
         scored++;
-        if (result.value) good++;
+        if (result.value) good.push(result.value);
         continue;
       }
       const error = result.reason;
@@ -185,18 +186,21 @@ async function qualify(settings: Settings, left: () => number) {
     if (!health || (health.ok && Date.now() - health.at > 2 * 3_600_000)) await reportHealth("ai", false, stopped.message);
   }
   if (!scored) return "";
-  return `Read ${scored} job post${scored === 1 ? "" : "s"}: ${good ? `${good} good fit${good === 1 ? "" : "s"} with an email address` : "no new good fits with an address"}.`;
+  return `Read ${scored} job post${scored === 1 ? "" : "s"}. ${good.length ? `New good fit${good.length === 1 ? "" : "s"}: ${good.join(", ")}.` : "No new good fits with a working address."}`;
 }
 
-/** Scores and drafts one lead. Returns true when it ended up with an address and drafts. */
-async function qualifyOne(settings: Settings, lead: Lead, provider: AIProvider) {
+/**
+ * Scores and drafts one lead. Returns "Company (score)" when it ended up a good fit with a working
+ * address and drafts, else null.
+ */
+async function qualifyOne(settings: Settings, lead: Lead, provider: AIProvider): Promise<string | null> {
   const duplicate = await q(
     `select 1 from leads where id <> $1 and lower(company) = lower($2) and status not in ('new', 'filtered', 'error') limit 1`,
     [lead.id, lead.company],
   );
   if (duplicate.length) {
     await setLeadStatus(lead.id, "duplicate", "Already have a lead for this company.");
-    return false;
+    return null;
   }
 
   const site = await scrapeSiteEmails(lead.company_url);
@@ -219,7 +223,7 @@ async function qualifyOne(settings: Settings, lead: Lead, provider: AIProvider) 
   if (!draft) {
     const why = provider === "claude" ? "Claude declined to score this post." : "The AI’s answer came back garbled.";
     await setLeadStatus(lead.id, "error", `${why} Press “Check again” to retry.`);
-    return false;
+    return null;
   }
 
   const score = Math.max(0, Math.min(100, Math.round(draft.fit_score)));
@@ -232,15 +236,15 @@ async function qualifyOne(settings: Settings, lead: Lead, provider: AIProvider) 
   ]);
   if (draft.based_in_excluded_country) {
     await setLeadStatus(lead.id, "filtered", `Based in ${draft.company_country}. ${draft.fit_reason}`);
-    return false;
+    return null;
   }
   if (draft.is_recruiter_or_agency) {
     await setLeadStatus(lead.id, "filtered", `Recruiter or agency. ${draft.fit_reason}`);
-    return false;
+    return null;
   }
   if (score < settings.minScore || !draft.subject || !draft.body) {
     await setLeadStatus(lead.id, "low_fit");
-    return false;
+    return null;
   }
 
   // The address: the AI's pick from the candidates, else (with Claude) a web search within the daily allowance.
@@ -251,19 +255,29 @@ async function qualifyOne(settings: Settings, lead: Lead, provider: AIProvider) 
     if (found) ({ email, domain } = found);
   }
   if (email && !domain && !FREE_MAIL.test(email)) domain = email.split("@")[1];
-  await q(`update leads set contact_email = $2, domain = $3 where id = $1`, [lead.id, email, domain]);
+  await q(`update leads set contact_email = $2, domain = $3, email_check = null, email_check_note = null, email_checked_at = null where id = $1`, [
+    lead.id,
+    email,
+    domain,
+  ]);
 
   await saveDrafts(lead.id, email ?? "", draft.subject, [draft.body, draft.followup_1, draft.followup_2].slice(0, 1 + settings.followUpDays.length));
   if (!email) {
     await setLeadStatus(lead.id, "no_contact");
-    return false;
+    return null;
   }
   if (await isSuppressed(email)) {
     await setLeadStatus(lead.id, "suppressed", "Address is on the do-not-contact list.");
-    return false;
+    return null;
+  }
+  // Only an address whose domain really receives email gets used.
+  const check = await checkLeadEmail(lead.id, email);
+  if (check.state === "bad") {
+    await setLeadStatus(lead.id, "bad_email");
+    return null;
   }
   await setLeadStatus(lead.id, "ready");
-  return true;
+  return `${lead.company} (${score})`;
 }
 
 /** Claude web search for a published address, checked against the page it says it came from. */
@@ -335,6 +349,18 @@ async function sendDue(settings: Settings) {
       await q(`update emails set status = 'cancelled', error = 'Address is on the do-not-contact list' where id = $1`, [email.id]);
       await cancelScheduled(email.lead_id);
       continue;
+    }
+    // Checked again right before sending (reusing a check from the last week).
+    const check = await checkLeadEmail(email.lead_id, email.to_email);
+    if (check.state === "bad") {
+      await q(`update emails set status = 'cancelled', error = $2 where id = $1`, [email.id, `Address doesn’t work: ${check.note}`]);
+      await cancelScheduled(email.lead_id);
+      await setLeadStatus(email.lead_id, "bad_email");
+      continue;
+    }
+    if (check.state === "unknown") {
+      await q(`update emails set status = 'scheduled' where id = $1`, [email.id]);
+      break;
     }
     const [first] = email.step > 0 ? await q<Email>(`select * from emails where lead_id = $1 and step = 0`, [email.lead_id]) : [];
     try {

@@ -176,3 +176,13 @@
   .steps li{grid-template-columns:30px 1fr}
   .steps li>:last-child{grid-column:2}
 }
+
+/* Address check */
+.mailcheck{display:inline-block;margin-left:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.mailcheck.ok{color:var(--good)}
+.mailcheck.bad{color:var(--bad)}
+.fits{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.fits li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fcfcfa}
+.fits .fit-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.fits .fit-mail{margin-top:6px;font-size:14px}
+.fits .fit-why{margin-top:4px;font-size:13.5px;color:var(--ink2)}

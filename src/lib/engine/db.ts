@@ -48,6 +48,9 @@ const SCHEMA = [
   )`,
   `alter table leads add column if not exists qualified_at timestamptz`,
   `alter table leads add column if not exists looked_up_at timestamptz`,
+  `alter table leads add column if not exists email_check text`,
+  `alter table leads add column if not exists email_check_note text`,
+  `alter table leads add column if not exists email_checked_at timestamptz`,
   `create index if not exists leads_status_idx on leads (status, created_at desc)`,
   `create index if not exists leads_domain_idx on leads (domain)`,
   `create table if not exists emails (

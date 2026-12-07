@@ -9,6 +9,7 @@ import { gmailProblem, reportHealth } from "@/lib/engine/health";
 import { gmailKey, gmailSetupProblem, sendEmail, senderAddress } from "@/lib/engine/mailer";
 import { DEFAULTS, getSettings, saveSettings, type Settings } from "@/lib/engine/settings";
 import { cancelScheduled, markReplied, queueLead, saveDrafts, setLeadStatus, suppress, type Lead } from "@/lib/engine/store";
+import { checkEmail, saveCheck } from "@/lib/engine/verify";
 
 const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 function back(path: string, message: string, tone: "ok" | "err" = "ok"): never {
@@ -71,8 +72,19 @@ export async function saveLead(form: FormData) {
 
   const email = str(form, "contact_email").toLowerCase() || null;
   if (email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) back(path, "That email address doesn't look right.", "err");
+  const changed = email !== (lead.contact_email?.toLowerCase() ?? null);
+  const check = email && changed ? await checkEmail(email) : null;
+  if (check?.state === "bad") back(path, `That address won’t work: ${check.note}`, "err");
   const domain = lead.domain ?? (email && !FREE_MAIL.test(email) ? email.split("@")[1] : null);
-  await q(`update leads set contact_email = $2, domain = $3, updated_at = now() where id = $1`, [id, email, domain]);
+  await q(
+    `update leads set contact_email = $2, domain = $3, updated_at = now(),
+       email_check = case when $4 then null else email_check end,
+       email_check_note = case when $4 then null else email_check_note end,
+       email_checked_at = case when $4 then null else email_checked_at end
+     where id = $1`,
+    [id, email, domain, changed],
+  );
+  if (check) await saveCheck(id, check);
 
   const subject = str(form, "subject");
   const bodies = [str(form, "body0"), str(form, "body1"), str(form, "body2")];
@@ -85,7 +97,7 @@ export async function saveLead(form: FormData) {
     if (problem) back(path, problem, "err");
     back(path, "Lined up. The first email goes out in the next sending window.");
   }
-  if (email && ["no_contact", "low_fit", "skipped", "error"].includes(lead.status) && subject && bodies[0]) {
+  if (email && ["no_contact", "low_fit", "skipped", "error", "bad_email"].includes(lead.status) && subject && bodies[0]) {
     await setLeadStatus(id, "ready");
   }
   back(path, "Saved.");
