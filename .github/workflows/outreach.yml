@@ -1,6 +1,6 @@
 # Runs the outreach engine on hitarthdesai.com every 15 minutes: reads replies, sends what's due,
 # looks for new job posts and drafts emails. Vercel's free plan only allows daily crons, so the
-# schedule lives here (vercel.json adds one daily backup run). Needs the repository secret ENGINE_CRON_SECRET (same value as CRON_SECRET
+# schedule lives here (vercel.json adds 24 daily jobs, one per hour, as a backup). Needs the repository secret ENGINE_CRON_SECRET (same value as CRON_SECRET
 # in Vercel). Start or pause sending from /admin; this only wakes the engine up.
 name: Outreach engine
 
