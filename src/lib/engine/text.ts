@@ -151,3 +151,19 @@ export function looksRelevant(title: string | undefined | null, text: string, ke
   if (title && !isTechRole(title)) return false;
   return (title ? keywordHits(title, keywords) > 0 : false) || keywordHits(text, keywords) >= minHits;
 }
+
+/** Drops brackets left unbalanced by link-stripping ("Taskade)") and trailing separators. */
+export function cleanCompany(name: string) {
+  let depth = 0;
+  let out = "";
+  for (const c of name) {
+    if (c === "(") depth++;
+    else if (c === ")") {
+      if (!depth) continue;
+      depth--;
+    }
+    out += c;
+  }
+  if (depth) out = out.replace(/\s*\([^()]*$/, "");
+  return out.replace(/\s+/g, " ").replace(/[\s:;,|\-–—]+$/, "").trim();
+}

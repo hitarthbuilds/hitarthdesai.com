@@ -8,7 +8,7 @@ import { gmailKey, hasGmail, sendEmail } from "./mailer";
 import { getSettings, getState, setState, type Settings } from "./settings";
 import { SOURCES, SOURCE_NAMES } from "./sources";
 import { cancelScheduled, isSuppressed, queueLead, saveDrafts, setLeadStatus, suppress, type Email, type Lead } from "./store";
-import { domainOf, extractEmails, isCompanyDomain, looksExcluded, type RawLead } from "./text";
+import { cleanCompany, domainOf, extractEmails, isCompanyDomain, looksExcluded, type RawLead } from "./text";
 
 /**
  * One engine run, every 15 minutes (GitHub Actions calls /api/engine/tick). In order: read the
@@ -83,7 +83,7 @@ async function discover(settings: Settings) {
         return {
           source: lead.source,
           source_id: lead.sourceId,
-          company: lead.company.slice(0, 200),
+          company: (cleanCompany(lead.company) || lead.company).slice(0, 200),
           role: lead.role?.slice(0, 300) ?? null,
           location: lead.location?.slice(0, 300) ?? null,
           url: lead.url ?? null,
