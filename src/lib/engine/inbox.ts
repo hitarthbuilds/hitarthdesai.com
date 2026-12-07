@@ -1,6 +1,8 @@
 import "server-only";
 import { ImapFlow } from "imapflow";
 import { q } from "./db";
+import { gmailProblem, reportHealth, stillRefused } from "./health";
+import { gmailKey, gmailPassword, hasGmail, senderAddress } from "./mailer";
 import { getState, setState } from "./settings";
 import { markReplied, suppress } from "./store";
 
@@ -17,14 +19,20 @@ const BOUNCE_FROM = /^(mailer-daemon|postmaster)@/i;
 const MESSAGE_IDS = /<[^<>\s@]+@[^<>\s]+>/g;
 
 export async function scanInbox() {
-  const user = process.env.GMAIL_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
-  if (!user || !pass) return "";
-
-  const client = new ImapFlow({ host: "imap.gmail.com", port: 993, secure: true, auth: { user, pass }, logger: false });
+  // A sign-in Gmail already refused isn't retried for a few hours; the dashboard shows why.
+  if (!hasGmail() || (await stillRefused("gmail", gmailKey()))) return "";
+  const user = senderAddress();
+  const client = new ImapFlow({ host: "imap.gmail.com", port: 993, secure: true, auth: { user, pass: gmailPassword() }, logger: false });
   let replies = 0;
   let bounces = 0;
-  await client.connect();
+  try {
+    await client.connect();
+  } catch (error) {
+    const problem = gmailProblem(error);
+    if (problem) await reportHealth("gmail", false, problem, { key: gmailKey() });
+    throw new Error(problem ?? (error instanceof Error ? error.message : String(error)));
+  }
+  await reportHealth("gmail", true);
   try {
     const lock = await client.getMailboxLock("INBOX", { readOnly: true });
     try {

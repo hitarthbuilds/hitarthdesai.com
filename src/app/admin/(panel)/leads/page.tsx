@@ -33,7 +33,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       <div className="adm-intro" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
         <div>
           <h1>Companies</h1>
-          <p>Every company found on the job boards, with what Claude thought of it. Click one to see and edit its email.</p>
+          <p>Every company found on the job boards, with what the AI thought of it. Click one to see and edit its email.</p>
         </div>
         <form method="get" action="/admin/leads" className="btn-row">
           <input type="search" name="q" defaultValue={search ?? ""} placeholder="Search company, role or email" style={{ width: 260 }} />

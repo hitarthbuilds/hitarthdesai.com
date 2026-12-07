@@ -1,5 +1,5 @@
 /**
- * What Claude knows about Hitarth when scoring leads and writing emails. Taken from the public
+ * What the AI knows about Hitarth when scoring leads and writing emails. Taken from the public
  * résumé (public/Hitarth-Desai-Resume.pdf). Emails may only cite what is written here, so keep it
  * current: anything missing can't be claimed, and anything wrong will be repeated.
  */

@@ -24,11 +24,11 @@ export type Settings = {
   excludeCountries: string[];
   /** A job post must mention one of these to be considered at all. */
   keywords: string[];
-  /** Most leads Claude scores and writes emails for per day (about 5 cents each). */
+  /** Most leads the AI scores and writes emails for per day (free, or about 5 cents each with Claude). */
   draftsPerDay: number;
-  /** Most Claude web searches for a missing contact email per day (about 10 cents each). */
+  /** Most Claude web searches for a missing contact email per day (about 10 cents each; Claude only). */
   webLookupsPerDay: number;
-  /** What you're offering. Claude builds every email around this. */
+  /** What you're offering. The AI builds every email around this. */
   offer: string;
   /** Added under every email, above the unsubscribe line. */
   signature: string;
@@ -63,7 +63,7 @@ export const DEFAULTS: Settings = {
     "extraction",
     "Python",
   ],
-  draftsPerDay: 40,
+  draftsPerDay: 80,
   webLookupsPerDay: 10,
   offer:
     "Contract AI engineering, remote. I build production LLM systems: agents with tool calling, document extraction pipelines (digital and scanned PDFs), RAG, LLM evaluation, and the Python data pipelines underneath. Usually a scoped 2–8 week project or a few days a week alongside an existing team, with overlap into US or European working hours.",

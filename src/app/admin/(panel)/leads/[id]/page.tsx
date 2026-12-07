@@ -21,7 +21,7 @@ function standing(lead: Lead, emails: Email[], settings: Settings): [string, str
   const next = emails.find((e) => e.status === "scheduled" && !isLater(e.send_after));
   switch (lead.status) {
     case "new":
-      return ["Not checked yet. Claude will read this post on one of the next runs.", ""];
+      return ["Not checked yet. The AI will read this post on one of the next runs.", ""];
     case "low_fit":
       return [`Not a good fit${lead.score != null ? ` (${lead.score}/100)` : ""}, so it won’t be emailed. You can still write and send an email yourself below.`, ""];
     case "filtered":
@@ -102,7 +102,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
 
         <div className="grid2">
           <section className="card">
-            <h2>Why Claude picked it</h2>
+            <h2>What the AI thought</h2>
             <p style={{ margin: "6px 0 14px", color: "var(--ink2)" }}>{lead.score == null ? "Not checked yet." : lead.reason}</p>
             <ul className="rows small">
               <li>
@@ -143,7 +143,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           <section className="card">
             <h2>Emails to them</h2>
             {emails.length === 0 ? (
-              <p className="empty">No emails written yet{lead.status === "new" ? "; Claude writes them when it checks this post." : "."}</p>
+              <p className="empty">No emails written yet{lead.status === "new" ? "; the AI writes them when it checks this post." : "."}</p>
             ) : (
               <ol className="timeline" style={{ marginTop: 10 }}>
                 {Array.from({ length: steps }, (_, step) => {
@@ -298,8 +298,8 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             {!["queued", "contacted", "done", ...FINAL].includes(lead.status) && (
               <form action={rescoreLead}>
                 <input type="hidden" name="id" value={lead.id} />
-                <Submit className="btn" busy="Saving…" title="Claude reads the post again and rewrites the emails">
-                  Check again with Claude
+                <Submit className="btn" busy="Saving…" title="The AI reads the post again and rewrites the emails">
+                  Check again
                 </Submit>
               </form>
             )}

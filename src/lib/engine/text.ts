@@ -144,7 +144,7 @@ export function isTechRole(title: string | undefined | null) {
 }
 
 /**
- * The cheap filter before Claude sees a post: an engineering role, and AI work in the title or
+ * The cheap filter before the AI sees a post: an engineering role, and AI work in the title or
  * several different AI keywords in the description.
  */
 export function looksRelevant(title: string | undefined | null, text: string, keywords: string[], minHits = 3) {

@@ -26,7 +26,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <section className="card">
             <fieldset>
               <legend>What the emails say</legend>
-              <p className="muted small">Claude writes every email around this. It only mentions things that are on your résumé.</p>
+              <p className="muted small">The AI writes every email around this. It only mentions things that are on your résumé.</p>
               <label htmlFor="offer">Your offer</label>
               <textarea id="offer" name="offer" rows={4} defaultValue={s.offer} />
               <div className="row2">
@@ -89,7 +89,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <div>
                   <label htmlFor="minScore">Only email companies scoring at least</label>
                   <input id="minScore" name="minScore" type="number" min={0} max={100} defaultValue={s.minScore} style={{ maxWidth: 140 }} />
-                  <p className="hint">Claude scores each company 0–100 for how likely it is to hire you for contract AI work.</p>
+                  <p className="hint">The AI scores each company 0–100 for how likely it is to hire you for contract AI work.</p>
                 </div>
                 <div>
                   <label htmlFor="excludeCountries">Never contact companies based in</label>
@@ -102,14 +102,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <summary>Advanced</summary>
               <div className="row3">
                 <div>
-                  <label htmlFor="draftsPerDay">Companies Claude checks a day</label>
+                  <label htmlFor="draftsPerDay">Companies the AI checks a day</label>
                   <input id="draftsPerDay" name="draftsPerDay" type="number" min={0} max={300} defaultValue={s.draftsPerDay} />
-                  <p className="hint">About 5¢ each.</p>
+                  <p className="hint">Free with the built-in AI. About 5¢ each with your own Claude key.</p>
                 </div>
                 <div>
                   <label htmlFor="webLookupsPerDay">Web searches for missing addresses a day</label>
                   <input id="webLookupsPerDay" name="webLookupsPerDay" type="number" min={0} max={100} defaultValue={s.webLookupsPerDay} />
-                  <p className="hint">About 10¢ each.</p>
+                  <p className="hint">Only with your own Claude key; about 10¢ each.</p>
                 </div>
                 <div>
                   <label htmlFor="perRun">Most emails per 15 minutes</label>

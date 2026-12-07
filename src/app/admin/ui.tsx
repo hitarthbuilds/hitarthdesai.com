@@ -18,12 +18,12 @@ export function StatusPill({ status }: { status: string }) {
   return <span className={`pill ${TONE[status as LeadStatus] ?? ""}`}>{label}</span>;
 }
 
-/** Claude's 0–100 fit score, in words. */
+/** The AI's 0–100 fit score, in words. */
 export function FitPill({ score }: { score: number | null }) {
   if (score == null) return <span className="muted">–</span>;
   const [label, tone] = score >= 80 ? ["Strong fit", "pill-good"] : score >= 60 ? ["Possible fit", "pill-warn"] : ["Weak fit", ""];
   return (
-    <span className={`pill ${tone}`} title={`Claude scored this ${score} out of 100`}>
+    <span className={`pill ${tone}`} title={`The AI scored this ${score} out of 100`}>
       {label} · {score}
     </span>
   );

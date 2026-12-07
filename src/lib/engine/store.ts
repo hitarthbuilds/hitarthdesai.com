@@ -25,7 +25,7 @@ export const LEAD_GROUPS = {
   good: {
     label: "Good fits",
     statuses: ["ready", "queued", "no_contact"],
-    note: "Claude thinks these companies could hire you. Their emails are written; the ones with an address get sent automatically.",
+    note: "The AI thinks these companies could hire you. Their emails are written; the ones with an address get sent automatically.",
   },
   emailed: {
     label: "Emailed",
@@ -36,7 +36,7 @@ export const LEAD_GROUPS = {
   unchecked: {
     label: "Not checked yet",
     statuses: ["new"],
-    note: "Found on job boards, waiting for Claude to read them against your résumé (up to 40 a day).",
+    note: "Found on job boards, waiting for the AI to read them against your résumé. Ones that give an email address go first.",
   },
   notfit: {
     label: "Not a fit",

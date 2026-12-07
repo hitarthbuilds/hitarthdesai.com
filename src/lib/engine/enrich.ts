@@ -64,7 +64,7 @@ export async function scrapeSiteEmails(companyUrl: string | null | undefined) {
   return [...found].sort((a, b) => rankEmail(a) - rankEmail(b)).slice(0, 8);
 }
 
-/** Checks that an address really appears on the page Claude said it came from. */
+/** Checks that an address really appears on the page the AI said it came from. */
 export async function pageMentions(url: string | null, email: string) {
   if (!url || !/^https?:\/\//.test(url)) return false;
   const html = await page(url);

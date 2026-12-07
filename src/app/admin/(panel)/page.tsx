@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { q } from "@/lib/engine/db";
-import { hasClaude } from "@/lib/engine/claude";
+import { aiProvider, badAnthropicKey } from "@/lib/engine/ai";
 import { inSendingWindow, sentInLastDay } from "@/lib/engine/engine";
-import { hasGmail, senderAddress } from "@/lib/engine/mailer";
+import { getHealth } from "@/lib/engine/health";
+import { gmailSetupProblem, senderAddress } from "@/lib/engine/mailer";
 import { getSettings, type Settings } from "@/lib/engine/settings";
 import { runNow, sendTest, setPaused } from "../actions";
 import { Submit } from "../client";
@@ -13,6 +14,8 @@ export const metadata = { title: "Home" };
 export const maxDuration = 300;
 
 type Run = { id: string; started_at: string; summary: string | null; error: string | null };
+const VERCEL_ENV = "https://vercel.com/hitarthbuilds-projects/hitarthdesai-forged/settings/environment-variables";
+const ext = { target: "_blank", rel: "noreferrer" } as const;
 type Upcoming = { lead_id: string; company: string; step: number; send_after: string };
 const STEP = ["First email", "Follow-up 1", "Follow-up 2"];
 
@@ -28,7 +31,7 @@ function nextWindow(settings: Settings) {
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { ok, err } = await searchParams;
-  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }]] = await Promise.all([
+  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }], aiHealth, gmailHealth] = await Promise.all([
     getSettings(),
     q<Record<string, number>>(
       `select count(*)::int as found,
@@ -53,24 +56,48 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
        order by e.send_after limit 6`,
     ),
     q<{ drafts: number }>(`select count(*)::int as drafts from emails`),
+    getHealth("ai"),
+    getHealth("gmail"),
   ]);
 
   const sender = senderAddress() || "your Gmail";
-  const claude = hasClaude();
-  const gmail = hasGmail();
+  const claude = aiProvider() === "claude";
+  const aiProblem = aiHealth && !aiHealth.ok ? aiHealth : null;
+  const gmailSetup = gmailSetupProblem();
+  const gmailProblem = gmailSetup ?? (gmailHealth && !gmailHealth.ok ? gmailHealth.message : null);
+  const gmail = !gmailProblem;
   const open = inSendingWindow(settings);
   const next = open ? null : nextWindow(settings);
   const hours = `${istHour(settings.windowStartUtc)} and ${istHour(settings.windowEndUtc)}`;
   const setup = [
     {
-      done: claude,
-      title: "Connect Claude. It reads the job posts and writes your emails.",
-      body: claude ? (
-        "Connected."
-      ) : (
+      done: !aiProblem || !claude,
+      title: "AI reads the job posts and writes your emails.",
+      body: (
         <>
-          Create a key at console.anthropic.com (API keys), add it in Vercel as <code>ANTHROPIC_API_KEY</code> under Project → Settings → Environment
-          Variables, then redeploy. It costs about 5¢ per company checked; daily limits are in Settings.
+          {aiProblem && (
+            <span className="bad-text">
+              {aiProblem.message}
+              {aiProblem.link && (
+                <>
+                  {" "}
+                  <a href={aiProblem.link} {...ext}>
+                    Fix it
+                  </a>
+                  .
+                </>
+              )}{" "}
+            </span>
+          )}
+          {claude ? (
+            "Using Claude with your Anthropic key, including web searches for addresses a post doesn’t give."
+          ) : (
+            <>
+              Using a free AI (Pollinations). No key or card needed; it reads about one post a minute, up to {settings.draftsPerDay} a day.
+              {badAnthropicKey() && " The ANTHROPIC_API_KEY in Vercel isn’t an Anthropic key (those start with sk-ant-), so it’s ignored."} Optional
+              later: an Anthropic key in Vercel as <code>ANTHROPIC_API_KEY</code> switches to Claude for better emails.
+            </>
+          )}
         </>
       ),
     },
@@ -81,8 +108,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
         "Connected. Replies and bounces are read from the same inbox."
       ) : (
         <>
-          Turn on 2-Step Verification for that Google account, create an app password at myaccount.google.com/apppasswords, and add it in Vercel as{" "}
-          <code>GMAIL_APP_PASSWORD</code>. Then redeploy.
+          <span className="bad-text">{gmailProblem}</span> To fix it: turn on{" "}
+          <a href="https://myaccount.google.com/signinoptions/twosv" {...ext}>
+            2-Step Verification
+          </a>{" "}
+          for {sender}, create an{" "}
+          <a href="https://myaccount.google.com/apppasswords" {...ext}>
+            app password
+          </a>{" "}
+          (any name, e.g. “website”), then in{" "}
+          <a href={VERCEL_ENV} {...ext}>
+            Vercel’s environment variables
+          </a>{" "}
+          edit <code>GMAIL_APP_PASSWORD</code>, paste the 16 letters, save, and redeploy.
         </>
       ),
       action: gmail ? (
@@ -113,7 +151,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
 
   const funnel = [
     { n: n.found, title: "Found", text: "job posts from 4 job boards", href: "/admin/leads" },
-    { n: n.checked, title: "Checked", text: "Claude read them against your résumé", href: "/admin/leads?group=notfit" },
+    { n: n.checked, title: "Checked", text: "the AI read them against your résumé", href: "/admin/leads?group=notfit" },
     { n: n.good, title: "Good fit", text: `scored ${settings.minScore}+ out of 100`, href: "/admin/leads?group=good" },
     { n: n.with_email, title: "Email found", text: "an address they published", href: "/admin/leads?group=good" },
     { n: n.emailed, title: "Emailed", text: "first email sent", href: "/admin/leads?group=emailed" },
@@ -125,7 +163,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
       <div className="adm-intro">
         <h1>Client outreach</h1>
         <p>
-          Finds companies outside India that are hiring for AI work, has Claude write each one a short email from you, and sends it from {sender}. When
+          Finds companies outside India that are hiring for AI work, has an AI write each one a short email from you, and sends it from {sender}. When
           someone replies, it stops following up and the reply is in your Gmail.
         </p>
       </div>
@@ -204,8 +242,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
           </div>
           {n.unchecked > 0 && (
             <p className="muted small" style={{ marginTop: 12 }}>
-              {n.unchecked} more {n.unchecked === 1 ? "post is" : "posts are"} waiting for Claude
-              {claude ? ` (it reads up to ${settings.draftsPerDay} a day).` : ". Connect Claude to start."}
+              {n.unchecked} more {n.unchecked === 1 ? "post is" : "posts are"} waiting for the AI (it reads up to {settings.draftsPerDay} a day).
             </p>
           )}
         </section>

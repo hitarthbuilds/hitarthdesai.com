@@ -5,7 +5,8 @@ import { login, logout, requireAdmin } from "@/lib/engine/auth";
 import { q } from "@/lib/engine/db";
 import { runEngine } from "@/lib/engine/engine";
 import { FREE_MAIL } from "@/lib/engine/enrich";
-import { hasGmail, sendEmail, senderAddress } from "@/lib/engine/mailer";
+import { gmailProblem, reportHealth } from "@/lib/engine/health";
+import { gmailKey, gmailSetupProblem, sendEmail, senderAddress } from "@/lib/engine/mailer";
 import { DEFAULTS, getSettings, saveSettings, type Settings } from "@/lib/engine/settings";
 import { cancelScheduled, markReplied, queueLead, saveDrafts, setLeadStatus, suppress, type Lead } from "@/lib/engine/store";
 
@@ -40,7 +41,8 @@ export async function runNow() {
 
 export async function sendTest() {
   await requireAdmin();
-  if (!hasGmail()) back("/admin", "Add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel first.", "err");
+  const setup = gmailSetupProblem();
+  if (setup) back("/admin", setup, "err");
   const settings = await getSettings();
   try {
     await sendEmail(settings, {
@@ -49,9 +51,12 @@ export async function sendTest() {
       body: "Hi,\n\nThis is a test from the outreach engine on hitarthdesai.com. If you're reading it, sending works.",
     });
   } catch (error) {
-    back("/admin", `Sending failed: ${error instanceof Error ? error.message : String(error)}`, "err");
+    const signIn = gmailProblem(error);
+    if (signIn) await reportHealth("gmail", false, signIn, { key: gmailKey() });
+    back("/admin", signIn ?? `Sending failed: ${error instanceof Error ? error.message : String(error)}`, "err");
   }
-  back("/admin", `Test email sent to ${senderAddress()}.`);
+  await reportHealth("gmail", true);
+  back("/admin", `Test email sent to ${senderAddress()}. Check that inbox.`);
 }
 
 // ── Leads ───────────────────────────────────────────────────────────────────
@@ -106,7 +111,7 @@ export async function rescoreLead(form: FormData) {
   const id = str(form, "id");
   await q(`delete from emails where lead_id = $1 and status in ('draft', 'cancelled')`, [id]);
   await q(`update leads set status = 'new', score = null, qualified_at = null, updated_at = now() where id = $1`, [id]);
-  back(`/admin/leads/${id}`, "Claude will read this post again on the next run (within 15 minutes).");
+  back(`/admin/leads/${id}`, "The AI will read this post again on one of the next runs (they happen every 15 minutes).");
 }
 
 export async function suppressLead(form: FormData) {

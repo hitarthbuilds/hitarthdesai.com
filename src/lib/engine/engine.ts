@@ -1,9 +1,10 @@
 import "server-only";
 import { acquireLock, q, releaseLock, startRun } from "./db";
-import { draftWithClaude, findContactWithClaude, hasClaude } from "./claude";
+import { AIUnavailable, aiProvider, draftLead, findContact, type AIProvider } from "./ai";
 import { FREE_MAIL, pageMentions, rankEmail, sameDomain, scrapeSiteEmails } from "./enrich";
+import { fingerprint, getHealth, gmailProblem, reportHealth, stillRefused } from "./health";
 import { scanInbox } from "./inbox";
-import { hasGmail, sendEmail } from "./mailer";
+import { gmailKey, hasGmail, sendEmail } from "./mailer";
 import { getSettings, getState, setState, type Settings } from "./settings";
 import { SOURCES, SOURCE_NAMES } from "./sources";
 import { cancelScheduled, isSuppressed, queueLead, saveDrafts, setLeadStatus, suppress, type Email, type Lead } from "./store";
@@ -12,7 +13,8 @@ import { domainOf, extractEmails, isCompanyDomain, looksExcluded, type RawLead }
 /**
  * One engine run, every 15 minutes (GitHub Actions calls /api/engine/tick). In order: read the
  * inbox for replies and bounces, send whatever is due, look for new job posts twice a day, then
- * score and draft new leads with Claude until the time budget runs out, and queue the good ones.
+ * score and draft new leads with the AI (see ai.ts) until the time budget runs out, and queue the
+ * good ones.
  */
 const DISCOVER_EVERY_MS = 12 * 3_600_000;
 const MAX_POST_AGE_DAYS = 30;
@@ -43,7 +45,7 @@ export async function runEngine(options: Options = {}) {
     const last = await getState<number>("discovered_at");
     // "Run now" may search again after 2 hours; Remotive asks for no more than four calls a day.
     if (!last || Date.now() - last > (options.discover ? 2 * 3_600_000 : DISCOVER_EVERY_MS)) await step("look for new job posts", () => discover(settings));
-    await step("check job posts with Claude", () => qualify(settings, () => left() > 60_000));
+    await step("check job posts", () => qualify(settings, left));
     if (settings.autoQueue) await step("line up emails", queueReady);
     const summary = log.filter(Boolean).join(" ");
     await finish(summary, problems.length ? problems.join(" ") : undefined);
@@ -118,39 +120,70 @@ async function discover(settings: Settings) {
 
 // ── Score and draft ─────────────────────────────────────────────────────────
 
-async function qualify(settings: Settings, haveTime: () => boolean) {
-  if (!hasClaude()) return "";
+async function qualify(settings: Settings, left: () => number) {
   const [{ today }] = await q<{ today: number }>(`select count(*)::int as today from leads where qualified_at > now() - interval '24 hours'`);
   const allowance = Math.min(12, settings.draftsPerDay - today);
   if (allowance <= 0) return "";
-  // One post per company per run; the others become duplicates once the first is scored.
+  // One post per company per run; the others become duplicates once the first is scored. Posts that
+  // give an address (or a company site to find one on) go first, since only those can be emailed.
   const leads = await q<Lead>(
     `select * from (select distinct on (lower(company)) * from leads where status = 'new' order by lower(company), posted_at desc nulls last) t
-     order by posted_at desc nulls last, id desc limit $1`,
+     order by cardinality(found_emails) > 0 desc, company_url is not null desc, posted_at desc nulls last, id desc limit $1`,
     [allowance],
   );
   if (!leads.length) return "";
 
+  // A Claude key that was refused recently isn't retried on every run; the free AI fills in.
+  let provider: AIProvider = aiProvider();
+  const claudeKey = fingerprint(process.env.ANTHROPIC_API_KEY?.replace(/\s+/g, "") ?? "");
+  if (provider === "claude" && (await stillRefused("ai", claudeKey))) provider = "free";
+
   let scored = 0;
   let good = 0;
-  // Three at a time keeps a run well inside the function's time limit.
-  for (let i = 0; i < leads.length && haveTime(); i += 3) {
-    const results = await Promise.allSettled(leads.slice(i, i + 3).map((lead) => qualifyOne(settings, lead)));
+  let stopped: AIUnavailable | null = null;
+  const queue = [...leads];
+  while (queue.length && !stopped) {
+    // Claude takes three at a time; the free AI answers once every 45 seconds, so one at a time with
+    // room for the wait. Either way a run stays well inside the function's time limit.
+    const free = provider === "free";
+    if (left() < (free ? 115_000 : 60_000)) break;
+    const batch = queue.splice(0, free ? 1 : 3);
+    const results = await Promise.allSettled(batch.map((lead) => qualifyOne(settings, lead, provider)));
+    const again: Lead[] = [];
     for (const [j, result] of results.entries()) {
       if (result.status === "fulfilled") {
         scored++;
         if (result.value) good++;
+        continue;
+      }
+      const error = result.reason;
+      if (!(error instanceof AIUnavailable)) {
+        await setLeadStatus(batch[j].id, "error", `Checking failed: ${String(error?.message ?? error).slice(0, 300)}`);
+      } else if (error.persistent && provider === "claude") {
+        // Claude refused the key: note it for the dashboard and go on with the free AI.
+        await reportHealth("ai", false, error.message, { link: error.link, key: claudeKey });
+        provider = "free";
+        again.push(batch[j]);
       } else {
-        await setLeadStatus(leads[i + j].id, "error", `Scoring failed: ${String(result.reason?.message ?? result.reason).slice(0, 300)}`);
+        // Busy or down: the lead stays unchecked and is picked up again next run.
+        stopped = error;
       }
     }
+    queue.unshift(...again);
+  }
+
+  if (scored && provider === aiProvider()) await reportHealth("ai", true);
+  if (!scored && stopped) {
+    // A busy spell is normal; only say so on the dashboard once nothing has worked for two hours.
+    const health = await getHealth("ai");
+    if (!health || (health.ok && Date.now() - health.at > 2 * 3_600_000)) await reportHealth("ai", false, stopped.message);
   }
   if (!scored) return "";
-  return `Claude read ${scored} job post${scored === 1 ? "" : "s"}: ${good ? `${good} good fit${good === 1 ? "" : "s"} with an email address` : "no new good fits with an address"}.`;
+  return `Read ${scored} job post${scored === 1 ? "" : "s"}: ${good ? `${good} good fit${good === 1 ? "" : "s"} with an email address` : "no new good fits with an address"}.`;
 }
 
 /** Scores and drafts one lead. Returns true when it ended up with an address and drafts. */
-async function qualifyOne(settings: Settings, lead: Lead) {
+async function qualifyOne(settings: Settings, lead: Lead, provider: AIProvider) {
   const duplicate = await q(
     `select 1 from leads where id <> $1 and lower(company) = lower($2) and status not in ('new', 'filtered', 'error') limit 1`,
     [lead.id, lead.company],
@@ -162,7 +195,9 @@ async function qualifyOne(settings: Settings, lead: Lead) {
 
   const site = await scrapeSiteEmails(lead.company_url);
   const candidates = [...new Set([...lead.found_emails, ...site])];
-  const draft = await draftWithClaude(settings, {
+  const draft = await draftLead(
+    settings,
+    {
     source: SOURCE_NAMES[lead.source as RawLead["source"]] ?? lead.source,
     company: lead.company,
     role: lead.role,
@@ -171,10 +206,13 @@ async function qualifyOne(settings: Settings, lead: Lead) {
     companyUrl: lead.company_url,
     description: lead.description,
     candidates,
-  });
+    },
+    provider,
+  );
   await q(`update leads set qualified_at = now(), found_emails = $2 where id = $1`, [lead.id, candidates]);
   if (!draft) {
-    await setLeadStatus(lead.id, "error", "Claude declined to score this post.");
+    const why = provider === "claude" ? "Claude declined to score this post." : "The AI’s answer came back garbled.";
+    await setLeadStatus(lead.id, "error", `${why} Press “Check again” to retry.`);
     return false;
   }
 
@@ -199,10 +237,10 @@ async function qualifyOne(settings: Settings, lead: Lead) {
     return false;
   }
 
-  // The address: Claude's pick from the candidates, else a web search within the daily allowance.
+  // The address: the AI's pick from the candidates, else (with Claude) a web search within the daily allowance.
   let email = candidates.find((c) => c.toLowerCase() === draft.contact_email?.toLowerCase()) ?? null;
   let domain = lead.domain;
-  if (!email) {
+  if (!email && provider === "claude") {
     const found = await lookUpContact(settings, lead);
     if (found) ({ email, domain } = found);
   }
@@ -227,7 +265,7 @@ async function lookUpContact(settings: Settings, lead: Lead) {
   const [{ today }] = await q<{ today: number }>(`select count(*)::int as today from leads where looked_up_at > now() - interval '24 hours'`);
   if (today >= settings.webLookupsPerDay) return null;
   await q(`update leads set looked_up_at = now() where id = $1`, [lead.id]);
-  const result = await findContactWithClaude({
+  const result = await findContact({
     company: lead.company,
     role: lead.role,
     url: lead.url,
@@ -270,6 +308,7 @@ export async function sentInLastDay() {
 
 async function sendDue(settings: Settings) {
   if (settings.paused || !hasGmail() || !inSendingWindow(settings)) return "";
+  if (await stillRefused("gmail", gmailKey())) return "";
   const room = Math.min(settings.perRun, settings.dailyCap - (await sentInLastDay()));
   if (room <= 0) return "";
 
@@ -310,9 +349,17 @@ async function sendDue(settings: Settings) {
           )
         : [];
       await setLeadStatus(email.lead_id, next.length ? "contacted" : "done");
+      if (!sent) await reportHealth("gmail", true);
       sent++;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+      const signIn = gmailProblem(error);
+      if (signIn) {
+        // Not this email's fault: put it back for when the password is fixed.
+        await q(`update emails set status = 'scheduled' where id = $1`, [email.id]);
+        await reportHealth("gmail", false, signIn, { key: gmailKey() });
+        return `${sent ? `Sent ${sent} email${sent === 1 ? "" : "s"}, then stopped: ` : ""}${signIn}`;
+      }
       await q(`update emails set status = 'failed', error = $2 where id = $1`, [email.id, message.slice(0, 1000)]);
       // A rejected recipient is as good as a bounce; anything else (quota, auth) stops this run.
       if (/\b55[0-3]\b.*(user|recipient|mailbox|address)/i.test(message)) {

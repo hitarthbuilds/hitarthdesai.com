@@ -1,6 +1,7 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
 import { PROFILE } from "@/content/profile";
+import { fingerprint } from "./health";
 import type { Settings } from "./settings";
 import { unsubscribeToken } from "./tokens";
 
@@ -8,8 +9,24 @@ import { unsubscribeToken } from "./tokens";
  * Sends from the Gmail account in GMAIL_USER over SMTP, signed in with a Google app password
  * (GMAIL_APP_PASSWORD). Gmail keeps a copy in Sent, so every email is also visible in the inbox.
  */
-export const hasGmail = () => !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
-export const senderAddress = () => process.env.GMAIL_USER ?? "";
+export const senderAddress = () => process.env.GMAIL_USER?.trim() ?? "";
+export const gmailPassword = () => process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "") ?? "";
+
+/**
+ * What's wrong with the Gmail settings, before ever signing in. A Google app password is 16
+ * letters; anything else is a paste mistake, and repeated failed sign-ins can get the account
+ * flagged, so the engine doesn't try.
+ */
+export function gmailSetupProblem() {
+  if (!senderAddress()) return "GMAIL_USER isn’t set in Vercel.";
+  if (!gmailPassword()) return "GMAIL_APP_PASSWORD isn’t set in Vercel.";
+  if (!/^[a-z]{16}$/i.test(gmailPassword()))
+    return "GMAIL_APP_PASSWORD in Vercel isn’t a Google app password (those are 16 letters, shown in four groups of four).";
+  return null;
+}
+export const hasGmail = () => !gmailSetupProblem();
+/** Identifies the current Gmail sign-in without storing it (see health.ts). */
+export const gmailKey = () => fingerprint(`${senderAddress()}:${gmailPassword()}`);
 
 let transport: Transporter | null = null;
 function smtp() {
@@ -17,7 +34,7 @@ function smtp() {
     host: "smtp.gmail.com",
     port: 465,
     secure: true,
-    auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "") },
+    auth: { user: senderAddress(), pass: gmailPassword() },
     connectionTimeout: 20_000,
     socketTimeout: 30_000,
   });

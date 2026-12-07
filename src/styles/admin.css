@@ -55,6 +55,8 @@
 .steps li.done .tick{background:var(--good);border-color:var(--good);color:#fff}
 .steps li p{color:var(--ink2);font-size:14px;margin-top:2px}
 .steps code{font:500 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f0f0ec;border-radius:5px;padding:1px 5px}
+.steps li p a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.bad-text{color:var(--bad);font-weight:500}
 
 /* Funnel */
 .funnel{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
