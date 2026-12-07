@@ -1,6 +1,6 @@
 /** A job post as it comes in from any source, before scoring. */
 export type RawLead = {
-  source: "hn" | "remoteok" | "remotive" | "wwr";
+  source: "hn" | "remoteok" | "remotive" | "wwr" | "jobicy";
   sourceId: string;
   company: string;
   role?: string;
@@ -135,17 +135,21 @@ export function matchesKeywords(text: string, keywords: string[]) {
   return keywordHits(text, keywords) > 0;
 }
 
-const TECH_ROLE = /engineer|developer|scientist|architect|\bml\b|\bai\b|machine learning|\bdata\b|\bllm|nlp|devops|mlops|platform|back-?end|full[- ]?stack|python|founding|\bcto\b|tech(nical)? lead|research|programmer|\bswe\b|\bsre\b|automation|integration/i;
+const TECH_ROLE = /engineer|developer|\bdev\b|scientist|architect|\bml\b|\bai\b|machine learning|\bdata\b|\bllm|nlp|devops|mlops|platform|back-?end|front-?end|full[- ]?stack|software|\bweb\b|website|landing page|\bmobile\b|\bios\b|android|\bapps?\b|react|next\.?js|node|typescript|javascript|flutter|swift|kotlin|shopify|wordpress|webflow|\bsaas\b|\bmvp\b|python|founding|\bcto\b|tech(nical)? lead|research|programmer|\bswe\b|\bsre\b|automation|integration|freelan|contract/i;
+/** Roles called "designer" that are really about building a site, which is work Hitarth takes on. */
+const WEB_BUILD_ROLE = /web(site)? (designer|developer)|webflow|wordpress|shopify|framer|landing page/i;
 const NOT_TECH_ROLE = /designer|recruit|talent|sales|account (executive|manager)|marketing|product manager|product owner|project manager|program manager|customer|support|success|compliance|legal|counsel|finance|accountant|\bhr\b|people (ops|partner)|writer|copywriter|content|social media|community|operations (manager|lead)|executive assistant|business development|\bbdr\b|\bsdr\b|trainer|training specialist|teacher|tutor|annotat|consultant, business/i;
 
 /** Engineering and data roles only: designers, sales and support posts that mention AI don't count. */
 export function isTechRole(title: string | undefined | null) {
-  return !!title && TECH_ROLE.test(title) && !NOT_TECH_ROLE.test(title);
+  if (!title) return false;
+  if (WEB_BUILD_ROLE.test(title)) return true;
+  return TECH_ROLE.test(title) && !NOT_TECH_ROLE.test(title);
 }
 
 /**
- * The cheap filter before the AI sees a post: an engineering role, and AI work in the title or
- * several different AI keywords in the description.
+ * The cheap filter before the AI sees a post: a building role (web, app, SaaS, AI, data), with a
+ * keyword in the title or several different keywords in the description.
  */
 export function looksRelevant(title: string | undefined | null, text: string, keywords: string[], minHits = 3) {
   if (title && !isTechRole(title)) return false;

@@ -89,7 +89,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <div>
                   <label htmlFor="minScore">Only email companies scoring at least</label>
                   <input id="minScore" name="minScore" type="number" min={0} max={100} defaultValue={s.minScore} style={{ maxWidth: 140 }} />
-                  <p className="hint">The AI scores each company 0–100 for how likely it is to hire you for contract AI work.</p>
+                  <p className="hint">The AI scores each company 0–100 for how likely it is to hire you to build something for them.</p>
                 </div>
                 <div>
                   <label htmlFor="excludeCountries">Never contact companies based in</label>

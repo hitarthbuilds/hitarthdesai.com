@@ -2,7 +2,8 @@ import "server-only";
 import { domainOf, extractEmails, htmlToText, isCompanyDomain, keywordHits, looksRelevant, pickCompanyUrl, type RawLead } from "./text";
 
 /**
- * Free sources of companies that are hiring for AI and data work right now. Each one is a public
+ * Free sources of companies that are hiring developers right now: websites, SaaS and web apps,
+ * mobile apps, and AI. Each one is a public
  * API or feed meant for this kind of reuse; Remotive asks for no more than four calls a day, and
  * the engine fetches every source twice a day.
  */
@@ -39,7 +40,7 @@ async function hackerNews(keywords: string[]): Promise<RawLead[]> {
     if (parts.length < 2) continue;
     const company = parts[0].replace(/\s*\(https?:[^)]*\)/, "").replace(/https?:\/\/\S+/, "").trim();
     if (!company || company.length > 80) continue;
-    const role = parts.slice(1).find((p) => /engineer|developer|scientist|architect|lead|founding|cto|head of|ml|ai|data/i.test(p));
+    const role = parts.slice(1).find((p) => /engineer|developer|scientist|architect|lead|founding|cto|head of|ml|ai|data|front-?end|full[- ]?stack|web|mobile|ios|android|software|designer|freelanc|contract/i.test(p));
     leads.push({
       source: "hn",
       sourceId: String(post.id),
@@ -98,10 +99,10 @@ async function remoteOk(keywords: string[]): Promise<RawLead[]> {
     }));
 }
 
-/** Remotive's public API, searched for AI work. */
+/** Remotive's public API, every software-development job. */
 async function remotive(keywords: string[]): Promise<RawLead[]> {
   type Job = { id: number; url: string; title: string; company_name: string; tags?: string[]; candidate_required_location?: string; publication_date?: string; description?: string; job_type?: string };
-  const { jobs } = (await (await get("https://remotive.com/api/remote-jobs?search=AI&limit=150")).json()) as { jobs: Job[] };
+  const { jobs } = (await (await get("https://remotive.com/api/remote-jobs?category=software-dev&limit=300")).json()) as { jobs: Job[] };
   return jobs
     .map((j) => ({ j, text: htmlToText(j.description ?? "") }))
     .filter(({ j, text }) => looksRelevant(j.title, `${(j.tags ?? []).join(" ")} ${text}`, keywords))
@@ -150,10 +151,32 @@ async function weWorkRemotely(keywords: string[]): Promise<RawLead[]> {
   return leads;
 }
 
-export const SOURCES = { hn: hackerNews, remoteok: remoteOk, remotive, wwr: weWorkRemotely } as const;
+/** Jobicy's public API, the latest 100 remote developer jobs. */
+async function jobicy(keywords: string[]): Promise<RawLead[]> {
+  type Job = { id: number; url: string; jobTitle: string; companyName: string; jobGeo?: string; jobType?: string[]; jobDescription?: string; pubDate?: string };
+  const { jobs } = (await (await get("https://jobicy.com/api/v2/remote-jobs?count=100&industry=dev")).json()) as { jobs?: Job[] };
+  return (jobs ?? [])
+    .filter((j) => j.id && j.companyName && j.jobTitle)
+    .map((j) => ({ j, text: htmlToText(j.jobDescription ?? "") }))
+    .filter(({ j, text }) => looksRelevant(j.jobTitle, text, keywords))
+    .map(({ j, text }) => ({
+      source: "jobicy" as const,
+      sourceId: String(j.id),
+      company: j.companyName.trim(),
+      role: j.jobTitle,
+      location: j.jobGeo || "Remote",
+      url: j.url,
+      companyUrl: pickCompanyUrl(text, j.companyName),
+      description: clip(`${(j.jobType ?? []).join(", ")}\n\n${text}`),
+      postedAt: j.pubDate ? new Date(j.pubDate) : undefined,
+    }));
+}
+
+export const SOURCES = { hn: hackerNews, remoteok: remoteOk, remotive, wwr: weWorkRemotely, jobicy } as const;
 export const SOURCE_NAMES: Record<RawLead["source"], string> = {
   hn: "HN Who's Hiring",
   remoteok: "RemoteOK",
   remotive: "Remotive",
   wwr: "We Work Remotely",
+  jobicy: "Jobicy",
 };

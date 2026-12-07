@@ -4,7 +4,12 @@
  * current: anything missing can't be claimed, and anything wrong will be repeated.
  */
 export const PROFILE_FOR_OUTREACH = `
-Hitarth Desai — AI Systems Engineer, based in Surat, India, works remotely. Site: hitarthdesai.com. GitHub: github.com/hitarthbuilds.
+Hitarth Desai — AI Systems Engineer who builds websites, landing pages, SaaS products, web apps and mobile apps for clients, plus AI features. Based in Surat, India, works remotely. Site: hitarthdesai.com. GitHub: github.com/hitarthbuilds.
+
+What he builds for clients
+- Websites and landing pages, SaaS products and web apps (front end, back end, database), and mobile apps.
+- His own site, hitarthdesai.com, is built with Next.js, React and TypeScript, with a Postgres-backed admin panel.
+- Product work end to end at two startups (below): SeerFlow's merchant assistant and InfraDock's agent platform.
 
 Experience
 - InfraDock AI, AI Systems Engineer on the founding team (Mar 2026 – present).

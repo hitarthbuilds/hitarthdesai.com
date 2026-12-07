@@ -150,7 +150,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
   const setupLeft = setup.filter((s) => !s.done).length;
 
   const funnel = [
-    { n: n.found, title: "Found", text: "job posts from 4 job boards", href: "/admin/leads" },
+    { n: n.found, title: "Found", text: "job posts from 5 job boards", href: "/admin/leads" },
     { n: n.checked, title: "Checked", text: "the AI read them against your résumé", href: "/admin/leads?group=notfit" },
     { n: n.good, title: "Good fit", text: `scored ${settings.minScore}+ out of 100`, href: "/admin/leads?group=good" },
     { n: n.with_email, title: "Email found", text: "an address they published", href: "/admin/leads?group=good" },
@@ -163,7 +163,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
       <div className="adm-intro">
         <h1>Client outreach</h1>
         <p>
-          Finds companies outside India that are hiring for AI work, has an AI write each one a short email from you, and sends it from {sender}. When
+          Finds companies outside India that are hiring developers for websites, SaaS, apps or AI, has an AI write each one a short email from you, and sends it from {sender}. When
           someone replies, it stops following up and the reply is in your Gmail.
         </p>
       </div>
