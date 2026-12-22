@@ -104,6 +104,8 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             headline: meta.title,
             description: meta.description,
             datePublished: meta.date,
+            dateModified: meta.date,
+            image: `${PROFILE.url}/blog/${meta.slug}/opengraph-image`,
             author: { "@type": "Person", name: PROFILE.name, url: PROFILE.url, jobTitle: PROFILE.title },
             mainEntityOfPage: `${PROFILE.url}/blog/${meta.slug}`,
             keywords: meta.tags.join(", "),
