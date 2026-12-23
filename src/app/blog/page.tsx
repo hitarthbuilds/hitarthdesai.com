@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SubHeader } from "@/components/SubHeader";
 import { Words } from "@/components/Words";
+import { PROFILE } from "@/content/profile";
 import { formatDate, getPosts } from "@/lib/posts";
 import "@/styles/case.css";
 import "@/styles/blog.css";
@@ -9,6 +10,14 @@ export const metadata: Metadata = {
   title: "Field notes",
   description: "Field notes on making LLMs reliable in production: structured outputs, pipeline infrastructure, and the unglamorous layer in between.",
   alternates: { canonical: "/blog" },
+  // Without its own entry the page inherits the home page's title and URL when shared.
+  openGraph: {
+    type: "website",
+    siteName: PROFILE.name,
+    title: `Field notes — ${PROFILE.name}`,
+    description: "Field notes on making LLMs reliable in production, and on building SeerFlow.",
+    url: "/blog",
+  },
 };
 
 export default function BlogIndex() {
