@@ -8,7 +8,7 @@ import "@/styles/blog.css";
 
 export const metadata: Metadata = {
   title: "Field notes",
-  description: "Field notes on making LLMs reliable in production: structured outputs, pipeline infrastructure, and the unglamorous layer in between.",
+  description: "Field notes by Hitarth Desai on making LLMs reliable in production, and on the architecture of SeerFlow: payments, returns and forecasts for D2C brands.",
   alternates: { canonical: "/blog" },
   // Without its own entry the page inherits the home page's title and URL when shared.
   openGraph: {
