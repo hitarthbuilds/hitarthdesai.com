@@ -92,6 +92,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   <p className="hint">The AI scores each company 0–100 for how likely it is to hire you to build something for them.</p>
                 </div>
                 <div>
+                  <label htmlFor="monthlyGoal">Income goal a month (₹)</label>
+                  <input id="monthlyGoal" name="monthlyGoal" type="number" min={1000} step={1000} defaultValue={s.monthlyGoal} style={{ maxWidth: 180 }} />
+                  <p className="hint">Home shows how far along you are.</p>
+                </div>
+                <div>
                   <label htmlFor="excludeCountries">Never contact companies based in</label>
                   <textarea id="excludeCountries" name="excludeCountries" rows={2} defaultValue={s.excludeCountries.join("\n")} style={{ minHeight: 0 }} />
                   <p className="hint">One country per line.</p>

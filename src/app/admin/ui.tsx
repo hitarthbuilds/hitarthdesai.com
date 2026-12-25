@@ -68,6 +68,8 @@ export function ago(value: string | Date | null | undefined) {
   return ms < 0 ? `in ${text}` : `${text} ago`;
 }
 
+export const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+
 /** "18:30" India time for a whole UTC hour. */
 export function istHour(utc: number) {
   const minutes = (((utc * 60 + 330) % 1440) + 1440) % 1440;

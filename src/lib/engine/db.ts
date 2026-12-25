@@ -51,6 +51,9 @@ const SCHEMA = [
   `alter table leads add column if not exists email_check text`,
   `alter table leads add column if not exists email_check_note text`,
   `alter table leads add column if not exists email_checked_at timestamptz`,
+  // What the ranking model (ranker.ts) makes of a lead, 0 to 1, and your own thumbs up or down (1 or -1).
+  `alter table leads add column if not exists match real`,
+  `alter table leads add column if not exists vote int`,
   `create index if not exists leads_status_idx on leads (status, created_at desc)`,
   `create index if not exists leads_domain_idx on leads (domain)`,
   `create table if not exists emails (
@@ -69,6 +72,12 @@ const SCHEMA = [
     unique (lead_id, step)
   )`,
   `create index if not exists emails_due_idx on emails (status, send_after)`,
+  `create table if not exists payments (
+    id bigserial primary key,
+    lead_id bigint not null references leads (id) on delete cascade,
+    amount int not null,
+    paid_at timestamptz not null default now()
+  )`,
   `create table if not exists suppressions (
     email text primary key,
     reason text not null,

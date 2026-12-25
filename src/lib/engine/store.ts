@@ -82,6 +82,9 @@ export type Lead = {
   email_check: "ok" | "bad" | null;
   email_check_note: string | null;
   email_checked_at: string | null;
+  /** The ranking model's estimate, 0 to 1 (ranker.ts), and your own vote, 1 or -1. */
+  match: number | null;
+  vote: number | null;
 };
 
 export type Email = {

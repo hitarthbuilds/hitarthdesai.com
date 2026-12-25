@@ -136,6 +136,31 @@ export async function suppressLead(form: FormData) {
   back(`/admin/leads/${id}`, "Added to your do-not-contact list.");
 }
 
+/** Teaches the ranking model: more, or fewer, companies like this one. Pressing it again undoes it. */
+export async function voteLead(form: FormData) {
+  await requireAdmin();
+  const id = str(form, "id");
+  const vote = str(form, "vote") === "up" ? 1 : -1;
+  const [lead] = await q<{ vote: number | null }>(`update leads set vote = case when vote = $2 then null else $2::int end where id = $1 returning vote`, [id, vote]);
+  back(`/admin/leads/${id}`, lead?.vote == null ? "Vote removed." : "Noted. The ranking learns from it within a few hours.");
+}
+
+export async function addPayment(form: FormData) {
+  await requireAdmin();
+  const id = str(form, "id");
+  const amount = Number(str(form, "amount").replace(/[₹,\s]/g, ""));
+  if (!Number.isFinite(amount) || amount < 1 || amount > 100_000_000) back(`/admin/leads/${id}`, "Enter the amount in rupees, e.g. 25000.", "err");
+  await q(`insert into payments (lead_id, amount) values ($1, $2)`, [id, Math.round(amount)]);
+  await markReplied(id);
+  back(`/admin/leads/${id}`, "Added to this month’s income.");
+}
+
+export async function removePayment(form: FormData) {
+  await requireAdmin();
+  await q(`delete from payments where id = $1`, [str(form, "payment")]);
+  back(`/admin/leads/${str(form, "id")}`, "Payment removed.");
+}
+
 // ── Outbox ──────────────────────────────────────────────────────────────────
 
 export async function cancelEmail(form: FormData) {
@@ -180,6 +205,7 @@ export async function updateSettings(form: FormData) {
     offer: str(form, "offer") || DEFAULTS.offer,
     signature: str(form, "signature") || DEFAULTS.signature,
     postalAddress: str(form, "postalAddress"),
+    monthlyGoal: int(str(form, "monthlyGoal"), DEFAULTS.monthlyGoal, 1000, 100_000_000),
   };
   await saveSettings(patch);
   back("/admin/settings", "Settings saved.");

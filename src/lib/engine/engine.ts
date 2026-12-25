@@ -4,6 +4,7 @@ import { AIUnavailable, aiProvider, draftLead, findContact, type AIProvider } fr
 import { FREE_MAIL, pageMentions, rankEmail, sameDomain, scrapeSiteEmails } from "./enrich";
 import { fingerprint, getHealth, gmailProblem, reportHealth, stillRefused } from "./health";
 import { scanInbox } from "./inbox";
+import { updateRanking } from "./ranker";
 import { gmailKey, hasGmail, sendEmail } from "./mailer";
 import { getSettings, getState, setState, type Settings } from "./settings";
 import { SOURCES, SOURCE_NAMES } from "./sources";
@@ -46,7 +47,12 @@ export async function runEngine(options: Options = {}) {
     const last = await getState<number>("discovered_at");
     // "Run now" may search again after 2 hours; Remotive asks for no more than four calls a day.
     if (!last || Date.now() - last > (options.discover ? 2 * 3_600_000 : DISCOVER_EVERY_MS)) await step("look for new job posts", () => discover(settings));
-    await step("check job posts", () => qualify(settings, left));
+    let ranked = false;
+    await step("rank job posts", async () => {
+      ranked = await updateRanking(settings.minScore);
+      return "";
+    });
+    await step("check job posts", () => qualify(settings, left, ranked));
     if (settings.autoQueue) await step("line up emails", queueReady);
     const summary = log.filter(Boolean).join(" ");
     await finish(summary, problems.length ? problems.join(" ") : undefined);
@@ -121,22 +127,28 @@ async function discover(settings: Settings) {
 
 // ── Score and draft ─────────────────────────────────────────────────────────
 
-async function qualify(settings: Settings, left: () => number) {
+async function qualify(settings: Settings, left: () => number, ranked: boolean) {
   const [{ today }] = await q<{ today: number }>(`select count(*)::int as today from leads where qualified_at > now() - interval '24 hours'`);
   const allowance = Math.min(12, settings.draftsPerDay - today);
   if (allowance <= 0) return "";
   // One post per company per run; the others become duplicates once the first is scored. The most
   // promising go first: Hacker News posts (mostly startups), posts that give an address, and posts
-  // open to freelancers or contractors.
+  // open to freelancers or contractors. Once the ranking model has proved itself it decides instead,
+  // still favouring those two. One run in five keeps the fixed order, so the model also gets to see
+  // posts it would have passed over.
+  const byModel = ranked && Math.random() > 0.2;
   const leads = await q<Lead>(
     `select * from (select distinct on (lower(company)) * from leads where status = 'new' order by lower(company), posted_at desc nulls last) t
-     order by (case when source = 'hn' then 2 else 0 end)
+     order by (case when $2 then coalesce(match, 0)
+                 * (case when cardinality(found_emails) > 0 then 1.4 else 1 end)
+                 * (case when description ~* '(freelanc|contractor|contract (role|basis|position|work)|agency|agencies)' then 1.3 else 1 end) end) desc nulls last,
+              (case when source = 'hn' then 2 else 0 end)
             + (case when cardinality(found_emails) > 0 then 2 else 0 end)
             + (case when company_url is not null then 1 else 0 end)
             + (case when description ~* '(freelanc|contractor|contract (role|basis|position|work)|agency|agencies)' then 1 else 0 end) desc,
             posted_at desc nulls last, id desc
      limit $1`,
-    [allowance],
+    [allowance, byModel],
   );
   if (!leads.length) return "";
 
@@ -305,7 +317,7 @@ async function lookUpContact(settings: Settings, lead: Lead) {
 // ── Queue ───────────────────────────────────────────────────────────────────
 
 async function queueReady() {
-  const leads = await q<{ id: string }>(`select id from leads where status = 'ready' order by score desc nulls last, id limit 50`);
+  const leads = await q<{ id: string }>(`select id from leads where status = 'ready' order by match desc nulls last, score desc nulls last, id limit 50`);
   let queued = 0;
   for (const lead of leads) if (!(await queueLead(lead.id))) queued++;
   return queued ? `Lined up ${queued} compan${queued === 1 ? "y" : "ies"} to email.` : "";
@@ -339,7 +351,7 @@ async function sendDue(settings: Settings) {
        where id = (
          select e.id from emails e join leads l on l.id = e.lead_id
          where e.status = 'scheduled' and e.send_after <= now() and l.status in ('queued', 'contacted')
-         order by e.step desc, e.send_after
+         order by e.step desc, l.match desc nulls last, e.send_after
          limit 1 for update of e skip locked
        )
        returning *`,

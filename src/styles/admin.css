@@ -168,7 +168,7 @@
 }
 @media (max-width:640px){
   .adm-top-in{flex-wrap:wrap;gap:8px 14px;padding:10px 16px}
-  .adm-tabs{order:3;width:100%;overflow-x:auto}
+  .adm-tabs{order:3;flex:1 0 100%;overflow-x:auto}
   .adm-page{padding:22px 16px 60px}
   .funnel{grid-template-columns:repeat(2,1fr)}
   .funnel a::after{display:none}
@@ -186,3 +186,30 @@
 .fits .fit-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .fits .fit-mail{margin-top:6px;font-size:14px}
 .fits .fit-why{margin-top:4px;font-size:13.5px;color:var(--ink2)}
+
+/* Income goal */
+.goal{height:10px;border-radius:99px;background:#ecece8;overflow:hidden}
+.goal i{display:block;height:100%;border-radius:99px;background:var(--good)}
+
+/* Visitors */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.stats span{display:block;font-size:12.5px;color:var(--mute);line-height:1.35}
+.stats b{display:block;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.02em;margin:2px 0 4px}
+.daychart{position:relative;display:flex;align-items:stretch;height:170px;margin-top:22px;border-top:1px solid var(--line);border-bottom:1px solid #cfcfc9}
+.daychart-max{position:absolute;top:-20px;left:0;font-size:12px;color:var(--mute)}
+.daychart-day{position:relative;flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding:0 1px}
+.daychart-day i{display:block;width:100%;max-width:24px;background:var(--accent);border-radius:4px 4px 0 0}
+.daychart-day:hover,.daychart-day:focus-visible{background:var(--accent-bg);outline:0}
+.daychart-tip{display:none;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:5px 10px;font-size:12.5px;white-space:nowrap;z-index:2;pointer-events:none}
+.daychart-day:hover .daychart-tip,.daychart-day:focus-visible .daychart-tip{display:block}
+.daychart-day:nth-child(-n+4) .daychart-tip{left:0;transform:none}
+.daychart-day:nth-last-child(-n+3) .daychart-tip{left:auto;right:0;transform:none}
+.daychart-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
+.ranks{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:14px}
+.ranks li:not(.empty){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px}
+.ranks span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ranks i{grid-column:1/-1;height:6px;border-radius:0 4px 4px 0;background:var(--accent)}
+.adm .stack,.adm .grid2{grid-template-columns:minmax(0,1fr)}
+.adm .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:900px){.adm .grid2{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,1fr)}}

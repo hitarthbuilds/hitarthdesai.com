@@ -10,6 +10,7 @@ export function NavTabs() {
     { href: "/admin", label: "Home", active: path === "/admin" },
     { href: "/admin/leads", label: "Companies", active: path.startsWith("/admin/leads") },
     { href: "/admin/outbox", label: "Emails", active: path.startsWith("/admin/outbox") },
+    { href: "/admin/analytics", label: "Visitors", active: path.startsWith("/admin/analytics") },
     { href: "/admin/settings", label: "Settings", active: path.startsWith("/admin/settings") },
   ];
   return (

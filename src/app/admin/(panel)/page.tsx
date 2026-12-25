@@ -4,10 +4,11 @@ import { aiProvider, badAnthropicKey } from "@/lib/engine/ai";
 import { inSendingWindow, sentInLastDay } from "@/lib/engine/engine";
 import { getHealth } from "@/lib/engine/health";
 import { gmailSetupProblem, senderAddress } from "@/lib/engine/mailer";
+import { rankerStatus } from "@/lib/engine/ranker";
 import { getSettings, type Settings } from "@/lib/engine/settings";
 import { runNow, sendTest, setPaused } from "../actions";
 import { Submit } from "../client";
-import { FitPill, Flash, MailCheck, StatusPill, ago, istHour, when } from "../ui";
+import { FitPill, Flash, MailCheck, StatusPill, ago, istHour, rupees, when } from "../ui";
 
 export const metadata = { title: "Home" };
 /** "Check now" runs the whole engine inside this page's server action. */
@@ -42,7 +43,7 @@ function nextWindow(settings: Settings) {
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { ok, err } = await searchParams;
-  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }], aiHealth, gmailHealth, fits] = await Promise.all([
+  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }], aiHealth, gmailHealth, fits, [income], ranker] = await Promise.all([
     getSettings(),
     q<Record<string, number>>(
       `select count(*)::int as found,
@@ -76,7 +77,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
        order by l.qualified_at desc
        limit 6`,
     ),
+    q<{ month: number; total: number; clients: number }>(
+      `select coalesce(sum(amount) filter (where date_trunc('month', paid_at at time zone 'Asia/Kolkata') = date_trunc('month', now() at time zone 'Asia/Kolkata')), 0)::float8 as month,
+              coalesce(sum(amount), 0)::float8 as total,
+              count(distinct lead_id)::int as clients
+       from payments`,
+    ),
+    rankerStatus(),
   ]);
+
+  const remaining = Math.max(0, settings.monthlyGoal - income.month);
+  const perClient = income.clients ? income.total / income.clients : 25_000;
+  const clientsNeeded = Math.ceil(remaining / perClient);
 
   const sender = senderAddress() || "your Gmail";
   const claude = aiProvider() === "claude";
@@ -243,6 +255,30 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
             </ol>
           </section>
         )}
+
+        <section className="card">
+          <div className="card-head">
+            <h2>
+              {rupees(income.month)} of {rupees(settings.monthlyGoal)} this month
+            </h2>
+            <Link href="/admin/settings" className="small">
+              Change goal
+            </Link>
+          </div>
+          <div className="goal" role="progressbar" aria-label="Income goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((income.month / settings.monthlyGoal) * 100))}>
+            <i style={{ width: `${Math.min(100, (income.month / settings.monthlyGoal) * 100)}%` }} />
+          </div>
+          <p className="small" style={{ marginTop: 10, color: "var(--ink2)" }}>
+            {remaining === 0
+              ? "Goal reached."
+              : income.clients
+                ? `${rupees(remaining)} to go: about ${clientsNeeded} more client${clientsNeeded === 1 ? "" : "s"} at your average of ${rupees(perClient)} each. So far ${n.emailed} emailed, ${n.replied} replied, ${income.clients} paid.`
+                : `${rupees(remaining)} to go. If a project pays ${rupees(perClient)}, that’s ${clientsNeeded} projects. When someone pays, add it on their company page and this uses your real numbers.`}
+          </p>
+          <p className="small muted" style={{ marginTop: 6 }}>
+            {ranker}
+          </p>
+        </section>
 
         <section className="card">
           <div className="card-head">

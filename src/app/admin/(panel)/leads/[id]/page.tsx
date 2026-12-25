@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { q } from "@/lib/engine/db";
 import { composeText, senderAddress } from "@/lib/engine/mailer";
+import { explainLead } from "@/lib/engine/ranker";
 import { getSettings, type Settings } from "@/lib/engine/settings";
 import { SOURCE_NAMES } from "@/lib/engine/sources";
 import type { Email, Lead } from "@/lib/engine/store";
-import { markLeadReplied, rescoreLead, saveLead, skipLead, suppressLead } from "../../../actions";
+import { addPayment, markLeadReplied, removePayment, rescoreLead, saveLead, skipLead, suppressLead, voteLead } from "../../../actions";
 import { Submit } from "../../../client";
-import { FitPill, Flash, MailCheck, StatusPill, ago, when } from "../../../ui";
+import { FitPill, Flash, MailCheck, StatusPill, ago, rupees, when } from "../../../ui";
 
 export const metadata = { title: "Company" };
 
@@ -69,12 +70,14 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const { id } = await params;
   const { ok, err } = await searchParams;
   if (!/^\d+$/.test(id)) notFound();
-  const [[lead], emails, settings] = await Promise.all([
+  const [[lead], emails, settings, payments] = await Promise.all([
     q<Lead>(`select * from leads where id = $1`, [id]),
     q<Email>(`select * from emails where lead_id = $1 order by step`, [id]),
     getSettings(),
+    q<{ id: string; amount: number; paid_at: string }>(`select id, amount, paid_at from payments where lead_id = $1 order by paid_at desc`, [id]),
   ]);
   if (!lead) notFound();
+  const learned = await explainLead(lead);
 
   const steps = 1 + settings.followUpDays.length;
   const byStep = (step: number) => emails.find((e) => e.step === step);
@@ -110,6 +113,10 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             <h2>What the AI thought</h2>
             <p style={{ margin: "6px 0 14px", color: "var(--ink2)" }}>{lead.score == null ? "Not checked yet." : lead.reason}</p>
             <ul className="rows small">
+              <li>
+                <span className="muted">Learned ranking</span>
+                <span style={{ textAlign: "right" }}>{learned}</span>
+              </li>
               <li>
                 <span className="muted">Seen on</span>
                 <span>
@@ -292,6 +299,51 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             )}
           </form>
         </details>
+
+        <div className="grid2">
+          <section className="card">
+            <h2>Want more like this?</h2>
+            <p className="small muted">Teaches the ranking which posts to go after first. It doesn’t change this company’s emails.</p>
+            <form action={voteLead} className="btn-row" style={{ marginTop: 10 }}>
+              <input type="hidden" name="id" value={lead.id} />
+              <Submit className={`btn ${lead.vote === 1 ? "btn-go" : ""}`} name="vote" value="up" busy="Saving…">
+                More like this
+              </Submit>
+              <Submit className={`btn ${lead.vote === -1 ? "btn-primary" : ""}`} name="vote" value="down" busy="Saving…">
+                Fewer like this
+              </Submit>
+            </form>
+          </section>
+          <section className="card">
+            <h2>Did they pay you?</h2>
+            <p className="small muted">Counts towards your monthly goal, stops follow-ups, and is the strongest signal for the ranking.</p>
+            <form action={addPayment} className="btn-row" style={{ marginTop: 10 }}>
+              <input type="hidden" name="id" value={lead.id} />
+              <input type="text" inputMode="numeric" name="amount" aria-label="Amount in rupees" placeholder="Amount in ₹" required style={{ width: 150 }} />
+              <Submit className="btn" busy="Adding…">
+                Add payment
+              </Submit>
+            </form>
+            {payments.length > 0 && (
+              <ul className="rows small" style={{ marginTop: 8 }}>
+                {payments.map((p) => (
+                  <li key={p.id}>
+                    <span>
+                      <strong>{rupees(p.amount)}</strong> <span className="muted">{when(p.paid_at)}</span>
+                    </span>
+                    <form action={removePayment}>
+                      <input type="hidden" name="id" value={lead.id} />
+                      <input type="hidden" name="payment" value={p.id} />
+                      <Submit className="btn btn-quiet btn-danger" busy="Removing…">
+                        Remove
+                      </Submit>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
 
         <section className="card">
           <h2>Other actions</h2>
