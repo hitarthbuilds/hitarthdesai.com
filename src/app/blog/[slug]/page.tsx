@@ -112,6 +112,20 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           }),
         }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: PROFILE.name, item: PROFILE.url },
+              { "@type": "ListItem", position: 2, name: "Field notes", item: `${PROFILE.url}/blog` },
+              { "@type": "ListItem", position: 3, name: meta.title },
+            ],
+          }),
+        }}
+      />
     </div>
   );
 }

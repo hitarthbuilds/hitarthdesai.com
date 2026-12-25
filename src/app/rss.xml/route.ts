@@ -25,7 +25,7 @@ ${p.tags.map((t) => `      <category>${esc(t)}</category>`).join("\n")}
   <channel>
     <title>Field notes · ${esc(PROFILE.name)}</title>
     <link>${PROFILE.url}/blog</link>
-    <description>Field notes on making LLMs reliable in production, by ${esc(PROFILE.name)}, ${esc(PROFILE.title)}.</description>
+    <description>Field notes on making LLMs reliable in production, and on building SeerFlow, by ${esc(PROFILE.name)}, ${esc(PROFILE.title)}.</description>
     <language>en</language>
     <lastBuildDate>${new Date(`${posts[0]?.date ?? "2026-01-01"}T00:00:00Z`).toUTCString()}</lastBuildDate>
     <atom:link href="${PROFILE.url}/rss.xml" rel="self" type="application/rss+xml" />
