@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: { absolute: m.seoTitle ?? `${m.title} — ${PROFILE.name}` },
     description: m.description,
     alternates: { canonical: `/blog/${m.slug}` },
-    openGraph: { type: "article", title: m.title, description: m.description, publishedTime: m.date, authors: [PROFILE.name], tags: m.tags, url: `/blog/${m.slug}` },
+    openGraph: { type: "article", siteName: PROFILE.name, title: m.title, description: m.description, publishedTime: m.date, authors: [PROFILE.name], tags: m.tags, url: `/blog/${m.slug}` },
   };
 }
 
