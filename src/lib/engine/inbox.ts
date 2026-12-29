@@ -1,13 +1,13 @@
 import "server-only";
 import { ImapFlow } from "imapflow";
 import { q } from "./db";
-import { gmailProblem, reportHealth, stillRefused } from "./health";
-import { gmailKey, gmailPassword, hasGmail, senderAddress } from "./mailer";
+import { reportHealth, signInProblem, stillRefused } from "./health";
+import { mailKey, mailboxes, type Mailbox } from "./mailer";
 import { getState, setState } from "./settings";
 import { markReplied, suppress } from "./store";
 
 /**
- * Reads new mail in the Gmail inbox (IMAP, same app password as sending). A reply from a company
+ * Reads new mail in each mailbox (IMAP, same app password as sending). A reply from a company
  * stops its sequence; a bounce puts the address on the do-not-contact list. Out-of-office replies
  * are ignored. Messages are only read, never moved or marked.
  */
@@ -19,26 +19,41 @@ const BOUNCE_FROM = /^(mailer-daemon|postmaster)@/i;
 const MESSAGE_IDS = /<[^<>\s@]+@[^<>\s]+>/g;
 
 export async function scanInbox() {
-  // A sign-in Gmail already refused isn't retried for a few hours; the dashboard shows why.
-  if (!hasGmail() || (await stillRefused("gmail", gmailKey()))) return "";
-  const user = senderAddress();
-  const client = new ImapFlow({ host: "imap.gmail.com", port: 993, secure: true, auth: { user, pass: gmailPassword() }, logger: false });
+  const found: string[] = [];
+  const failed: string[] = [];
+  for (const box of mailboxes()) {
+    try {
+      found.push(await scanMailbox(box));
+    } catch (error) {
+      failed.push(error instanceof Error ? error.message : String(error));
+    }
+  }
+  if (failed.length) throw new Error([...found.filter(Boolean), ...failed].join(" "));
+  return found.filter(Boolean).join(" ");
+}
+
+async function scanMailbox(box: Mailbox) {
+  // A sign-in that was already refused isn't retried for a few hours; the dashboard shows why.
+  if (await stillRefused(box.id, mailKey(box))) return "";
+  const own = mailboxes().map((b) => b.user.toLowerCase());
+  const stateKey = box.id === "gmail" ? "inbox" : `inbox:${box.id}`;
+  const client = new ImapFlow({ host: box.imap, port: 993, secure: true, auth: { user: box.user, pass: box.pass }, logger: false });
   let replies = 0;
   let bounces = 0;
   try {
     await client.connect();
   } catch (error) {
-    const problem = gmailProblem(error);
-    if (problem) await reportHealth("gmail", false, problem, { key: gmailKey() });
+    const problem = signInProblem(error, box);
+    if (problem) await reportHealth(box.id, false, problem, { key: mailKey(box) });
     throw new Error(problem ?? (error instanceof Error ? error.message : String(error)));
   }
-  await reportHealth("gmail", true);
+  await reportHealth(box.id, true);
   try {
     const lock = await client.getMailboxLock("INBOX", { readOnly: true });
     try {
       const mailbox = client.mailbox;
       const uidValidity = mailbox ? String(mailbox.uidValidity) : "";
-      const cursor = await getState<Cursor>("inbox");
+      const cursor = await getState<Cursor>(stateKey);
       const fresh = !cursor || cursor.uidValidity !== uidValidity;
       const uids = fresh
         ? ((await client.search({ since: new Date(Date.now() - 14 * 86_400_000) }, { uid: true })) || [])
@@ -53,7 +68,7 @@ export async function scanInbox() {
         const subject = message.envelope?.subject ?? "";
         const headers = message.headers?.toString("utf8") ?? "";
         const source = message.source?.toString("utf8") ?? "";
-        if (from === user.toLowerCase()) continue;
+        if (own.includes(from)) continue;
 
         if (BOUNCE_FROM.test(from) || /delivery status notification|undeliverable|undelivered mail|returned to sender/i.test(subject)) {
           const ids = [...new Set(source.match(MESSAGE_IDS) ?? [])];
@@ -87,7 +102,7 @@ export async function scanInbox() {
           replies++;
         }
       }
-      await setState("inbox", { uidValidity, lastUid } satisfies Cursor);
+      await setState(stateKey, { uidValidity, lastUid } satisfies Cursor);
     } finally {
       lock.release();
     }

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { q } from "@/lib/engine/db";
 import { aiProvider, badAnthropicKey } from "@/lib/engine/ai";
-import { inSendingWindow, sentInLastDay } from "@/lib/engine/engine";
+import { dailyLimit, inSendingWindow, sentInLastDay } from "@/lib/engine/engine";
 import { getHealth } from "@/lib/engine/health";
-import { gmailSetupProblem, senderAddress } from "@/lib/engine/mailer";
+import { domainAddress, mailSetupProblem, primaryMailbox, senderAddress } from "@/lib/engine/mailer";
 import { rankerStatus } from "@/lib/engine/ranker";
 import { getSettings, type Settings } from "@/lib/engine/settings";
-import { finishEnquiry, runNow, sendTest, setPaused } from "../actions";
+import { addClientPayment, finishEnquiry, removePayment, runNow, sendTest, setPaused } from "../actions";
 import { Submit } from "../client";
 import { FitPill, Flash, MailCheck, StatusPill, ago, istHour, rupees, when } from "../ui";
 
@@ -43,7 +43,7 @@ function nextWindow(settings: Settings) {
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { ok, err } = await searchParams;
-  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }], aiHealth, gmailHealth, fits, [income], ranker, enquiries] = await Promise.all([
+  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }], aiHealth, gmailHealth, fits, [income], ranker, enquiries, limit, payments] = await Promise.all([
     getSettings(),
     q<Record<string, number>>(
       `select count(*)::int as found,
@@ -69,7 +69,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
     ),
     q<{ drafts: number }>(`select count(*)::int as drafts from emails`),
     getHealth("ai"),
-    getHealth("gmail"),
+    getHealth(primaryMailbox()?.id ?? "gmail"),
     q<Fit>(
       `select l.id, l.company, l.score, l.status, l.reason, l.contact_email, l.email_check, l.email_check_note, e.subject
        from leads l left join emails e on e.lead_id = l.id and e.step = 0
@@ -80,12 +80,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
     q<{ month: number; total: number; clients: number }>(
       `select coalesce(sum(amount) filter (where date_trunc('month', paid_at at time zone 'Asia/Kolkata') = date_trunc('month', now() at time zone 'Asia/Kolkata')), 0)::float8 as month,
               coalesce(sum(amount), 0)::float8 as total,
-              count(distinct lead_id)::int as clients
+              count(distinct coalesce(lead_id::text, lower(client)))::int as clients
        from payments`,
     ),
     rankerStatus(),
     q<{ id: string; name: string; email: string; message: string; budget: string | null; country: string | null; page: string | null; created_at: string }>(
       `select * from enquiries where not done order by created_at desc limit 20`,
+    ),
+    getSettings().then(dailyLimit),
+    q<{ id: string; who: string; amount: number; paid_at: string }>(
+      `select p.id, coalesce(p.client, l.company, 'Client') as who, p.amount, p.paid_at
+       from payments p left join leads l on l.id = p.lead_id order by p.paid_at desc limit 8`,
     ),
   ]);
 
@@ -93,10 +98,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
   const perClient = income.clients ? income.total / income.clients : 25_000;
   const clientsNeeded = Math.ceil(remaining / perClient);
 
-  const sender = senderAddress() || "your Gmail";
+  const sender = senderAddress() || "your mailbox";
+  const box = primaryMailbox();
+  // Gmail doing the sending while hitarth@hitarthdesai.com waits for its password.
+  const waiting = box?.id !== "domain" && domainAddress() ? domainAddress() : null;
   const claude = aiProvider() === "claude";
   const aiProblem = aiHealth && !aiHealth.ok ? aiHealth : null;
-  const gmailSetup = gmailSetupProblem();
+  const gmailSetup = mailSetupProblem();
   const gmailProblem = gmailSetup ?? (gmailHealth && !gmailHealth.ok ? gmailHealth.message : null);
   const gmail = !gmailProblem;
   const open = inSendingWindow(settings);
@@ -136,12 +144,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
     },
     {
       done: gmail,
-      title: `Connect Gmail. Emails go out from ${sender}.`,
+      title: `Connect your mailbox. Emails go out from ${sender}.`,
       body: gmail ? (
         "Connected. Replies and bounces are read from the same inbox."
       ) : (
         <>
-          <span className="bad-text">{gmailProblem}</span> To fix it: turn on{" "}
+          <span className="bad-text">{gmailProblem}</span>{" "}
+          {box?.id === "domain" ? null : (
+            <>
+          To fix it: turn on{" "}
           <a href="https://myaccount.google.com/signinoptions/twosv" {...ext}>
             2-Step Verification
           </a>{" "}
@@ -154,6 +165,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
             Vercel’s environment variables
           </a>{" "}
           edit <code>GMAIL_APP_PASSWORD</code>, paste the 16 letters, save, and redeploy.
+            </>
+          )}
         </>
       ),
       action: gmail ? (
@@ -197,12 +210,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
         <h1>Client outreach</h1>
         <p>
           Finds companies outside India that are hiring developers for websites, SaaS, apps or AI, has an AI write each one a short email from you, and sends it from {sender}. When
-          someone replies, it stops following up and the reply is in your Gmail.
+          someone replies, it stops following up and the reply is in your inbox.
         </p>
       </div>
 
       <div className="stack">
         <Flash ok={ok} err={err} />
+
+        {waiting && (
+          <div className="notice">
+            <strong>{waiting} is almost ready.</strong> Emails still go out from {sender}. In{" "}
+            <a href="https://accounts.zoho.in/home#security/app_password" {...ext}>
+              Zoho’s security settings
+            </a>
+            , create an app password, add it in{" "}
+            <a href={VERCEL_ENV} {...ext}>
+              Vercel
+            </a>{" "}
+            as <code>MAIL_PASSWORD</code> (Production), and redeploy. IMAP also has to be on in Zoho Mail’s settings.
+          </div>
+        )}
 
         {enquiries.length > 0 && (
           <section className="card" style={{ borderColor: "#bfe5cc" }}>
@@ -247,7 +274,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
                 <p>Nothing gets emailed. It still finds companies and writes drafts, so you can read them before you switch it on.</p>
               ) : (
                 <p>
-                  Up to {settings.dailyCap} emails a day{settings.weekdaysOnly ? ", Monday to Friday" : ""}, between {hours} India time, when the US and Europe
+                  Up to {limit} emails a day{limit < settings.dailyCap ? " for now (a new address starts slowly, 5 more each week)" : ""}{settings.weekdaysOnly ? ", Monday to Friday" : ""}, between {hours} India time, when the US and Europe
                   are at work. {open ? "The window is open now." : next ? `Next window opens ${when(next)}.` : ""} Sent in the last 24 hours: {sentToday}.
                 </p>
               )}
@@ -260,7 +287,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
                 <Submit className="btn btn-go btn-big" busy="Turning on…" disabled={!gmail}>
                   Turn sending on
                 </Submit>
-                {!gmail && <p className="small muted" style={{ marginTop: 6, textAlign: "center" }}>Connect Gmail first (step 2)</p>}
+                {!gmail && <p className="small muted" style={{ marginTop: 6, textAlign: "center" }}>Connect a mailbox first (step 2)</p>}
               </>
             ) : (
               <Submit className="btn btn-big" busy="Turning off…">
@@ -315,6 +342,31 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
           <p className="small muted" style={{ marginTop: 6 }}>
             {ranker}
           </p>
+          <details style={{ marginTop: 12 }}>
+            <summary className="small">Add or see payments</summary>
+            <form action={addClientPayment} className="btn-row" style={{ marginTop: 10 }}>
+              <input type="text" name="client" aria-label="Client" placeholder="Client" required maxLength={200} style={{ width: 200 }} />
+              <input type="text" inputMode="numeric" name="amount" aria-label="Amount in rupees" placeholder="Amount in ₹" required style={{ width: 150 }} />
+              <Submit className="btn" busy="Adding…">
+                Add payment
+              </Submit>
+            </form>
+            <ul className="rows small" style={{ marginTop: 8 }}>
+              {payments.map((p) => (
+                <li key={p.id}>
+                  <span className="grow">
+                    <strong>{rupees(p.amount)}</strong> from {p.who} <span className="muted">{when(p.paid_at)}</span>
+                  </span>
+                  <form action={removePayment}>
+                    <input type="hidden" name="payment" value={p.id} />
+                    <Submit className="btn btn-quiet btn-danger" busy="Removing…">
+                      Remove
+                    </Submit>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
 
         <section className="card">
@@ -392,11 +444,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
                   {lead.contact_email && (
                     <a
                       className="btn"
-                      href={`https://mail.google.com/mail/u/?authuser=${encodeURIComponent(sender)}#search/${encodeURIComponent(`from:${lead.contact_email}`)}`}
+                      href={box?.id === "domain" ? "https://mail.zoho.in/" : `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(sender)}#search/${encodeURIComponent(`from:${lead.contact_email}`)}`}
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Answer in Gmail
+                      Open your inbox
                     </a>
                   )}
                 </li>

@@ -1,7 +1,7 @@
 "use server";
 import { headers } from "next/headers";
 import { q } from "@/lib/engine/db";
-import { hasGmail, notifyOwner } from "@/lib/engine/mailer";
+import { hasMail, notifyOwner } from "@/lib/engine/mailer";
 
 export type EnquiryState = { sent: boolean; error: string; values: { name?: string; email?: string; message?: string; budget?: string } };
 
@@ -44,7 +44,7 @@ export async function sendEnquiry(_: EnquiryState, form: FormData): Promise<Enqu
   }
 
   // It's saved and shows in /admin, so a mail problem mustn't look like a failure to the sender.
-  if (hasGmail()) {
+  if (hasMail()) {
     try {
       const details = [`From: ${values.name} <${values.email}>`, country && `Country: ${country}`, values.budget && `Budget or timeline: ${values.budget}`, page && `Was reading: ${page}`];
       await notifyOwner(

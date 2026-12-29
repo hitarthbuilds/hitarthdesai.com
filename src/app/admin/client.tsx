@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { useFormStatus } from "react-dom";
 
 /** Tabs in the admin top bar; the current section is highlighted. */
@@ -38,6 +39,27 @@ export function Submit({ busy = "Working…", children, formAction, name, value,
   return (
     <button {...rest} type="submit" name={name} value={value} formAction={formAction} disabled={status.pending || rest.disabled}>
       {mine ? busy : children}
+    </button>
+  );
+}
+
+export function CopyButton({ text }: { text: string }) {
+  const [label, setLabel] = useState("Copy");
+  return (
+    <button
+      type="button"
+      className="btn btn-quiet"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setLabel("Copied");
+        } catch {
+          setLabel("Couldn’t copy");
+        }
+        setTimeout(() => setLabel("Copy"), 2000);
+      }}
+    >
+      {label}
     </button>
   );
 }

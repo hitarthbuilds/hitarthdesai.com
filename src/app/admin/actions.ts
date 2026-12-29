@@ -5,8 +5,9 @@ import { login, logout, requireAdmin } from "@/lib/engine/auth";
 import { q } from "@/lib/engine/db";
 import { runEngine } from "@/lib/engine/engine";
 import { FREE_MAIL } from "@/lib/engine/enrich";
-import { gmailProblem, reportHealth } from "@/lib/engine/health";
-import { gmailKey, gmailSetupProblem, sendEmail, senderAddress } from "@/lib/engine/mailer";
+import { reportHealth, signInProblem } from "@/lib/engine/health";
+import { mailKey, mailSetupProblem, primaryMailbox, sendEmail } from "@/lib/engine/mailer";
+import { PLACES, createLink, sharePages } from "@/lib/links";
 import { DEFAULTS, getSettings, saveSettings, type Settings } from "@/lib/engine/settings";
 import { cancelScheduled, markReplied, queueLead, saveDrafts, setLeadStatus, suppress, type Lead } from "@/lib/engine/store";
 import { checkEmail, saveCheck } from "@/lib/engine/verify";
@@ -42,22 +43,24 @@ export async function runNow() {
 
 export async function sendTest() {
   await requireAdmin();
-  const setup = gmailSetupProblem();
-  if (setup) back("/admin", setup, "err");
+  const box = primaryMailbox();
+  if (!box) back("/admin", mailSetupProblem() ?? "No mailbox is set up.", "err");
+  // To the Gmail inbox when there is one, so it also shows whether the new address gets through.
+  const to = process.env.GMAIL_USER?.trim() || box.user;
   const settings = await getSettings();
   try {
     await sendEmail(settings, {
-      to: senderAddress(),
+      to,
       subject: "Outreach engine test",
       body: "Hi,\n\nThis is a test from the outreach engine on hitarthdesai.com. If you're reading it, sending works.",
-    });
+    }, box);
   } catch (error) {
-    const signIn = gmailProblem(error);
-    if (signIn) await reportHealth("gmail", false, signIn, { key: gmailKey() });
+    const signIn = signInProblem(error, box);
+    if (signIn) await reportHealth(box.id, false, signIn, { key: mailKey(box) });
     back("/admin", signIn ?? `Sending failed: ${error instanceof Error ? error.message : String(error)}`, "err");
   }
-  await reportHealth("gmail", true);
-  back("/admin", `Test email sent to ${senderAddress()}. Check that inbox.`);
+  await reportHealth(box.id, true);
+  back("/admin", `Test email sent from ${box.user} to ${to}. Check that inbox, and its spam folder.`);
 }
 
 // ── Leads ───────────────────────────────────────────────────────────────────
@@ -158,7 +161,28 @@ export async function addPayment(form: FormData) {
 export async function removePayment(form: FormData) {
   await requireAdmin();
   await q(`delete from payments where id = $1`, [str(form, "payment")]);
-  back(`/admin/leads/${str(form, "id")}`, "Payment removed.");
+  const id = str(form, "id");
+  back(id ? `/admin/leads/${id}` : "/admin", "Payment removed.");
+}
+
+/** Money from someone who isn't in the outreach list: a form enquiry, LinkedIn, a referral. */
+export async function addClientPayment(form: FormData) {
+  await requireAdmin();
+  const client = str(form, "client").slice(0, 200);
+  const amount = Number(str(form, "amount").replace(/[₹,\s]/g, ""));
+  if (!client) back("/admin", "Add the client’s name.", "err");
+  if (!Number.isFinite(amount) || amount < 1 || amount > 100_000_000) back("/admin", "Enter the amount in rupees, e.g. 25000.", "err");
+  await q(`insert into payments (client, amount) values ($1, $2)`, [client, Math.round(amount)]);
+  back("/admin", "Added to this month’s income.");
+}
+
+export async function addLink(form: FormData) {
+  await requireAdmin();
+  const place = str(form, "place");
+  const path = str(form, "path");
+  if (!Object.hasOwn(PLACES, place) || !sharePages().some((p) => p.path === path)) back("/admin/analytics", "Pick a place and a page.", "err");
+  const code = await createLink(place, path, str(form, "note").slice(0, 120));
+  back("/admin/analytics", `Your link is ready: hitarthdesai.com/go/${code}`);
 }
 
 /** Ticks off a project enquiry from the site's form. */

@@ -66,7 +66,27 @@ type Report = {
   metadata?: { timeZone?: string };
 };
 
+/**
+ * Google allows ten reports at once per property, and a batch holds up to five, so at most two calls
+ * run at a time and the rest wait their turn.
+ */
+let running = 0;
+const waiting: (() => void)[] = [];
+
 async function call<T>(method: string, body: object): Promise<T> {
+  if (running >= 2) await new Promise<void>((resolve) => waiting.push(resolve));
+  else running++;
+  try {
+    return await request<T>(method, body);
+  } finally {
+    // Hand the place to the next in line, or give it up.
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
+}
+
+async function request<T>(method: string, body: object, tries = 3): Promise<T> {
   const property = (process.env.GA4_PROPERTY_ID ?? "").trim().replace(/^properties\//, "");
   if (!/^\d+$/.test(property)) throw new Ga4Error("GA4_PROPERTY_ID should be only digits. The G-… code is the tag, not the property.");
   const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:${method}`, {
@@ -78,6 +98,11 @@ async function call<T>(method: string, body: object): Promise<T> {
   });
   if (res.ok) return (await res.json()) as T;
   const text = await res.text();
+  // Another copy of the site may be asking at the same moment.
+  if (res.status === 429 && /concurrent/i.test(text) && tries > 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    return request<T>(method, body, tries - 1);
+  }
   console.error("[ga4]", method, res.status, text.slice(0, 500));
   if (/SERVICE_DISABLED|has not been used in project/.test(text)) {
     throw new Ga4Error("The Google Analytics Data API is off in your Google Cloud project. Enable it, wait a few minutes and reload.");
@@ -126,14 +151,19 @@ const place = (city: string, country: string) => [known(city), known(country)].f
 const sourceName = (source: string) => (source === "(direct)" ? "Direct (typed it, or an app hid the link)" : known(source) || "Unknown");
 const pageName = (path: string) => (path === "/" ? "Home" : known(path) || "Unknown page");
 
-async function loadOverview(days: Days, abroad: boolean): Promise<Overview> {
-  // Abroad means a known country other than India; "(not set)" is nearly always a bot.
-  const not = (value: string) => ({ notExpression: { filter: { fieldName: "country", stringFilter: { value } } } });
-  const outside = abroad ? [not("India"), not("(not set)")] : [];
-  const where = (...also: object[]) => {
+const is = (fieldName: string, value: string) => ({ filter: { fieldName, stringFilter: { value } } });
+
+/** Builds report filters. Abroad means a known country other than India; "(not set)" is nearly always a bot. */
+function visitorsFrom(abroad: boolean) {
+  const outside = abroad ? ["India", "(not set)"].map((c) => ({ notExpression: is("country", c) })) : [];
+  return (...also: object[]) => {
     const expressions = [...outside, ...also];
     return expressions.length ? { dimensionFilter: { andGroup: { expressions } } } : {};
   };
+}
+
+async function loadOverview(days: Days, abroad: boolean): Promise<Overview> {
+  const where = visitorsFrom(abroad);
   // Full days only, so the comparison is fair; today is shown separately.
   const current = { startDate: `${days}daysAgo`, endDate: "yesterday" };
   const recent = { startDate: `${days}daysAgo`, endDate: "today" };
@@ -224,6 +254,109 @@ async function loadOverview(days: Days, abroad: boolean): Promise<Overview> {
   };
 }
 
+/** Sections of the home page (Tracking.tsx sends their ids), as a visitor would describe them. */
+const SECTIONS: Record<string, string> = {
+  home: "Top of the page",
+  paths: "Pathways",
+  manifesto: "Manifesto",
+  work: "Selected work",
+  field: "Field",
+  practice: "Practice",
+  writing: "Field notes",
+  personal: "After hours",
+  contact: "Contact",
+};
+
+export type Behaviour = {
+  /** People who got to each stage. Not strictly one after another: some skip straight to contact. */
+  stages: Ranked[];
+  /** Of the people who started a page, how many reached 25, 50, 75 and 100 % of it. */
+  reading: { page: string; reached: [number, number, number, number] }[];
+  sections: Ranked[];
+  clicks: Ranked[];
+};
+
+async function loadBehaviour(days: Days, abroad: boolean): Promise<Behaviour> {
+  const where = visitorsFrom(abroad);
+  const dateRanges = [{ startDate: `${days}daysAgo`, endDate: "today" }];
+  const count = (metric: string, dimensions: string[], ...filters: object[]) => ({
+    dateRanges,
+    ...where(...filters),
+    ...(dimensions.length ? { dimensions: names(...dimensions) } : {}),
+    metrics: names(metric),
+    orderBys: [{ metric: { metricName: metric }, desc: true }],
+    limit: 200,
+  });
+  const event = (name: string) => is("eventName", name);
+  const [a, b] = await Promise.all([
+    call<{ reports: Report[] }>("batchRunReports", {
+      requests: [
+        count("totalUsers", ["pagePath", "customEvent:percent"], event("read_progress")),
+        count("totalUsers", ["customEvent:section"], event("section_view")),
+        count("eventCount", ["customEvent:destination"], event("nav_click")),
+        count("eventCount", ["customEvent:control"], event("ui_click")),
+      ],
+    }),
+    call<{ reports: Report[] }>("batchRunReports", {
+      requests: [
+        count("activeUsers", []),
+        count("totalUsers", [], event("read_progress"), is("customEvent:percent", "50")),
+        count("totalUsers", [], event("contact_click")),
+        count("totalUsers", [], is("pagePath", "/contact")),
+        count("totalUsers", [], event("generate_lead")),
+      ],
+    }),
+  ]);
+  const [progress, sections, nav, buttons] = a.reports;
+  const labels = ["Visited", "Read at least half of a post or project", "Clicked to contact you", "Opened the project form", "Sent the project form"];
+
+  const reading = new Map<string, [number, number, number, number]>();
+  for (const row of progress.rows ?? []) {
+    const [path, percent] = dims(row);
+    const mark = [25, 50, 75, 100].indexOf(Number(percent));
+    if (mark < 0) continue;
+    const reached = reading.get(path) ?? [0, 0, 0, 0];
+    reached[mark] = nums(row)[0];
+    reading.set(path, reached);
+  }
+  const list = (report: Report, name: (value: string) => string): Ranked[] =>
+    (report.rows ?? []).filter((row) => known(dims(row)[0])).map((row) => ({ name: name(dims(row)[0]), n: nums(row)[0] }));
+  return {
+    stages: b.reports.map((report, i) => ({ name: labels[i], n: report.rows?.[0] ? nums(report.rows[0])[0] : 0 })),
+    reading: [...reading]
+      .map(([path, reached]) => ({ page: pageName(path), reached }))
+      .sort((x, y) => y.reached[0] - x.reached[0] || y.reached[3] - x.reached[3])
+      .slice(0, 12),
+    sections: list(sections, (s) => SECTIONS[s] ?? s),
+    clicks: [...list(nav, (d) => (d.startsWith("#") ? `Jumped to ${SECTIONS[d.slice(1)] ?? d}` : `Went to ${d}`)), ...list(buttons, (c) => `Pressed “${c}”`)]
+      .sort((x, y) => y.n - x.n)
+      .slice(0, 10),
+  };
+}
+
+export type LinkStats = Record<string, { visits: number; stayed: number; enquiries: number }>;
+
+/** What each tagged link (lib/links.ts) brought in over the last year. Its code is the campaign name. */
+async function loadLinkStats(): Promise<LinkStats> {
+  const range = { dateRanges: [{ startDate: "365daysAgo", endDate: "today" }], limit: 1000 };
+  const { reports } = await call<{ reports: Report[] }>("batchRunReports", {
+    requests: [
+      { ...range, dimensions: names("sessionCampaignName"), metrics: names("sessions", "engagedSessions") },
+      { ...range, dimensions: names("sessionCampaignName"), metrics: names("eventCount"), dimensionFilter: is("eventName", "generate_lead") },
+    ],
+  });
+  const stats: LinkStats = {};
+  for (const row of reports[0].rows ?? []) {
+    const [visits = 0, stayed = 0] = nums(row);
+    stats[dims(row)[0]] = { visits, stayed, enquiries: 0 };
+  }
+  for (const row of reports[1].rows ?? []) {
+    const entry = stats[dims(row)[0]];
+    if (entry) entry.enquiries = nums(row)[0];
+  }
+  return stats;
+}
+
 export type Live = { visitors: number; rows: { place: string; page: string; device: string; n: number }[] };
 
 /** People on the site in the last 30 minutes. */
@@ -257,4 +390,6 @@ function remember<T>(key: string, seconds: number, load: () => Promise<T>): Prom
 }
 
 export const getOverview = (days: Days, abroad: boolean) => remember(`overview:${days}:${abroad}`, 300, () => loadOverview(days, abroad));
+export const getBehaviour = (days: Days, abroad: boolean) => remember(`behaviour:${days}:${abroad}`, 300, () => loadBehaviour(days, abroad));
+export const getLinkStats = () => remember("links", 300, loadLinkStats);
 export const getLive = () => remember("live", 30, loadLive);

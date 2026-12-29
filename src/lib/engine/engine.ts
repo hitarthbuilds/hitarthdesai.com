@@ -2,10 +2,10 @@ import "server-only";
 import { acquireLock, q, releaseLock, startRun } from "./db";
 import { AIUnavailable, aiProvider, draftLead, findContact, type AIProvider } from "./ai";
 import { FREE_MAIL, pageMentions, rankEmail, sameDomain, scrapeSiteEmails } from "./enrich";
-import { fingerprint, getHealth, gmailProblem, reportHealth, stillRefused } from "./health";
+import { fingerprint, getHealth, reportHealth, signInProblem, stillRefused } from "./health";
 import { scanInbox } from "./inbox";
 import { updateRanking } from "./ranker";
-import { gmailKey, hasGmail, sendEmail } from "./mailer";
+import { mailKey, mailboxes, primaryMailbox, sendEmail } from "./mailer";
 import { getSettings, getState, setState, type Settings } from "./settings";
 import { SOURCES, SOURCE_NAMES } from "./sources";
 import { cancelScheduled, isSuppressed, queueLead, saveDrafts, setLeadStatus, suppress, type Email, type Lead } from "./store";
@@ -317,7 +317,7 @@ async function lookUpContact(settings: Settings, lead: Lead) {
 // ── Queue ───────────────────────────────────────────────────────────────────
 
 async function queueReady() {
-  const leads = await q<{ id: string }>(`select id from leads where status = 'ready' order by match desc nulls last, score desc nulls last, id limit 50`);
+  const leads = await q<{ id: string }>(`select id from leads l where status = 'ready' order by ${WANTS_OUTSIDE_HELP} desc, match desc nulls last, score desc nulls last, id limit 50`);
   let queued = 0;
   for (const lead of leads) if (!(await queueLead(lead.id))) queued++;
   return queued ? `Lined up ${queued} compan${queued === 1 ? "y" : "ies"} to email.` : "";
@@ -338,10 +338,26 @@ export async function sentInLastDay() {
   return n;
 }
 
+/** Posts that ask for outside help: these companies can pay for a project now. */
+const WANTS_OUTSIDE_HELP = `(l.description ~* '(freelanc|contractor|contract (role|basis|position|work)|agency|agencies)')`;
+
+/**
+ * Most emails to send in 24 hours. A mailbox nobody has heard from lands in spam (or gets blocked)
+ * if it starts at full speed, so the domain's own address begins at 5 a day and gains 5 each week.
+ */
+export async function dailyLimit(settings: Settings) {
+  if (primaryMailbox()?.id !== "domain") return settings.dailyCap;
+  const [{ days }] = await q<{ days: number | null }>(
+    `select extract(epoch from now() - min(sent_at))::float8 / 86400 as days from emails where status = 'sent' and sent_from = 'domain'`,
+  );
+  return Math.min(settings.dailyCap, 5 + 5 * Math.floor((days ?? 0) / 7));
+}
+
 async function sendDue(settings: Settings) {
-  if (settings.paused || !hasGmail() || !inSendingWindow(settings)) return "";
-  if (await stillRefused("gmail", gmailKey())) return "";
-  const room = Math.min(settings.perRun, settings.dailyCap - (await sentInLastDay()));
+  const primary = primaryMailbox();
+  if (settings.paused || !primary || !inSendingWindow(settings)) return "";
+  if (await stillRefused(primary.id, mailKey(primary))) return "";
+  const room = Math.min(settings.perRun, (await dailyLimit(settings)) - (await sentInLastDay()));
   if (room <= 0) return "";
 
   let sent = 0;
@@ -351,7 +367,7 @@ async function sendDue(settings: Settings) {
        where id = (
          select e.id from emails e join leads l on l.id = e.lead_id
          where e.status = 'scheduled' and e.send_after <= now() and l.status in ('queued', 'contacted')
-         order by e.step desc, l.match desc nulls last, e.send_after
+         order by e.step desc, ${WANTS_OUTSIDE_HELP} desc, l.match desc nulls last, e.send_after
          limit 1 for update of e skip locked
        )
        returning *`,
@@ -375,6 +391,8 @@ async function sendDue(settings: Settings) {
       break;
     }
     const [first] = email.step > 0 ? await q<Email>(`select * from emails where lead_id = $1 and step = 0`, [email.lead_id]) : [];
+    // A follow-up has to come from the address they already heard from.
+    const box = (first && mailboxes().find((b) => b.id === (first.sent_from ?? "gmail"))) || primary;
     try {
       if (i > 0) await new Promise((r) => setTimeout(r, 4_000 + Math.random() * 11_000));
       const messageId = await sendEmail(settings, {
@@ -382,8 +400,8 @@ async function sendDue(settings: Settings) {
         subject: first?.subject ?? email.subject,
         body: email.body,
         replyTo: first?.message_id ?? null,
-      });
-      await q(`update emails set status = 'sent', sent_at = now(), message_id = $2, error = null where id = $1`, [email.id, messageId]);
+      }, box);
+      await q(`update emails set status = 'sent', sent_at = now(), message_id = $2, sent_from = $3, error = null where id = $1`, [email.id, messageId, box.id]);
       const delay = settings.followUpDays[email.step];
       const next = delay
         ? await q(
@@ -393,15 +411,15 @@ async function sendDue(settings: Settings) {
           )
         : [];
       await setLeadStatus(email.lead_id, next.length ? "contacted" : "done");
-      if (!sent) await reportHealth("gmail", true);
+      if (!sent) await reportHealth(box.id, true);
       sent++;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      const signIn = gmailProblem(error);
+      const signIn = signInProblem(error, box);
       if (signIn) {
         // Not this email's fault: put it back for when the password is fixed.
         await q(`update emails set status = 'scheduled' where id = $1`, [email.id]);
-        await reportHealth("gmail", false, signIn, { key: gmailKey() });
+        await reportHealth(box.id, false, signIn, { key: mailKey(box) });
         return `${sent ? `Sent ${sent} email${sent === 1 ? "" : "s"}, then stopped: ` : ""}${signIn}`;
       }
       await q(`update emails set status = 'failed', error = $2 where id = $1`, [email.id, message.slice(0, 1000)]);
@@ -410,7 +428,7 @@ async function sendDue(settings: Settings) {
         await suppress(email.to_email, "bounced");
         continue;
       }
-      return `${sent ? `Sent ${sent} email${sent === 1 ? "" : "s"}, then` : "Tried to send, but"} Gmail refused: ${message.slice(0, 200)}`;
+      return `${sent ? `Sent ${sent} email${sent === 1 ? "" : "s"}, then` : "Tried to send, but"} ${box.label} refused: ${message.slice(0, 200)}`;
     }
   }
   return sent ? `Sent ${sent} email${sent === 1 ? "" : "s"}.` : "";

@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Ga4Error, RANGES, ga4Configured, getLive, getOverview, type Days, type Ranked, type Totals } from "@/lib/ga4";
+import { Ga4Error, RANGES, ga4Configured, getBehaviour, getLinkStats, getLive, getOverview, type Behaviour as BehaviourData, type Days, type Ranked, type Totals } from "@/lib/ga4";
+import { PLACES, listLinks, sharePages } from "@/lib/links";
+import { addLink } from "../../actions";
+import { CopyButton, Submit } from "../../client";
+import { Flash, ago } from "../../ui";
 
 export const metadata = { title: "Visitors" };
 
@@ -16,7 +20,7 @@ const minute = (at: string) => {
   return date.toLocaleString("en-IN", { timeZone: "UTC", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 };
 
-export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ days?: string; where?: string }> }) {
+export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ days?: string; where?: string; ok?: string; err?: string }> }) {
   const params = await searchParams;
   const requested = Number(params.days);
   const abroad = params.where === "abroad";
@@ -30,6 +34,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       </div>
       {ga4Configured() ? (
         <div className="stack">
+          <Flash ok={params.ok} err={params.err} />
           <Suspense fallback={<section className="card empty">Checking who’s on the site…</section>}>
             <LiveNow />
           </Suspense>
@@ -50,6 +55,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           <Suspense key={`${days}${abroad}`} fallback={<section className="card empty">Loading from Google Analytics…</section>}>
             <Report days={days} abroad={abroad} />
           </Suspense>
+          <Links />
         </div>
       ) : (
         <Setup />
@@ -94,7 +100,7 @@ async function LiveNow() {
 }
 
 async function Report({ days, abroad }: { days: Days; abroad: boolean }) {
-  const { data, error } = await settle(getOverview(days, abroad));
+  const [{ data, error }, behaviour] = await Promise.all([settle(getOverview(days, abroad)), settle(getBehaviour(days, abroad))]);
   if (!data) return <Problem error={error} />;
   const { now, before } = data;
   const tiles: { label: string; key: keyof Totals; show: (n: number) => string }[] = [
@@ -140,6 +146,8 @@ async function Report({ days, abroad }: { days: Days; abroad: boolean }) {
         </div>
       </div>
 
+      {behaviour.data ? <Behaviour data={behaviour.data} /> : <Problem error={behaviour.error} />}
+
       <section className="card" style={{ padding: 0 }}>
         <div className="card-head" style={{ padding: "20px 22px 0" }}>
           <h2>Latest visits</h2>
@@ -183,6 +191,130 @@ async function Report({ days, abroad }: { days: Days; abroad: boolean }) {
         </div>
       </section>
     </>
+  );
+}
+
+function Behaviour({ data }: { data: BehaviourData }) {
+  return (
+    <>
+      <div className="grid2">
+        <List title="From visit to enquiry" unit="People" rows={data.stages} />
+        <List title="How far down the home page" unit="People" rows={data.sections} />
+      </div>
+      <section className="card" style={{ padding: 0 }}>
+        <div className="card-head" style={{ padding: "20px 22px 0" }}>
+          <h2>How far people read</h2>
+          <p>People who got to each point of a post or project.</p>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Page</th>
+                <th>A quarter</th>
+                <th>Half</th>
+                <th>Most</th>
+                <th>The end</th>
+              </tr>
+            </thead>
+            <tbody className="small">
+              {data.reading.map((row) => (
+                <tr key={row.page}>
+                  <td className="clip" title={row.page}>
+                    {row.page}
+                  </td>
+                  {row.reached.map((n, i) => (
+                    <td key={i}>{num(n)}</td>
+                  ))}
+                </tr>
+              ))}
+              {data.reading.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="empty">
+                    Nobody read a post or project in this period.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <List title="What they clicked on your site" unit="Clicks" rows={data.clicks} />
+    </>
+  );
+}
+
+/** Makes links that tell you which post or message a visitor came from. */
+async function Links() {
+  const [links, stats] = await Promise.all([listLinks(), settle(getLinkStats())]);
+  return (
+    <section className="card">
+      <div className="card-head">
+        <h2>Links to share</h2>
+        <p>Use a different one each time you post, and see here what it brought in.</p>
+      </div>
+      <form action={addLink} className="linkmaker">
+        <select name="place" aria-label="Where you’re sharing it" required defaultValue="">
+          <option value="" disabled>
+            Where?
+          </option>
+          {Object.entries(PLACES).map(([key, { label }]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <select name="path" aria-label="Page to link to" required defaultValue="/contact">
+          {sharePages().map((p) => (
+            <option key={p.path} value={p.path}>
+              {p.title}
+            </option>
+          ))}
+        </select>
+        <input type="text" name="note" aria-label="Note" placeholder="Note, e.g. r/SaaS comment" maxLength={120} />
+        <Submit className="btn btn-primary" busy="Making it…">
+          Make link
+        </Submit>
+      </form>
+      {stats.error ? <Problem error={stats.error} /> : null}
+      {links.length > 0 && (
+        <div className="table-wrap" style={{ marginTop: 14 }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Link</th>
+                <th>Goes to</th>
+                <th>Visits</th>
+                <th>Stayed</th>
+                <th>Enquiries</th>
+              </tr>
+            </thead>
+            <tbody className="small">
+              {links.map((link) => {
+                const s = stats.data?.[link.code];
+                return (
+                  <tr key={link.code}>
+                    <td>
+                      <span className="btn-row">
+                        <code>hitarthdesai.com/go/{link.code}</code>
+                        <CopyButton text={`https://hitarthdesai.com/go/${link.code}`} />
+                      </span>
+                      <div className="muted">{[PLACES[link.place]?.label ?? link.place, link.note, ago(link.created_at)].filter(Boolean).join(" · ")}</div>
+                    </td>
+                    <td className="clip" title={link.path}>
+                      {link.path === "/" ? "Home" : link.path}
+                    </td>
+                    <td>{num(s?.visits ?? 0)}</td>
+                    <td>{num(s?.stayed ?? 0)}</td>
+                    <td>{num(s?.enquiries ?? 0)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 

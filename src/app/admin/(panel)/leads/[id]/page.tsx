@@ -49,7 +49,7 @@ function standing(lead: Lead, emails: Email[], settings: Settings): [string, str
     case "done":
       return ["Every email in the sequence went out and they haven’t replied. Nothing more will be sent.", ""];
     case "replied":
-      return ["They replied. Follow-ups are cancelled; answer them from your Gmail inbox.", "notice-ok"];
+      return ["They replied. Follow-ups are cancelled; answer them from your inbox.", "notice-ok"];
     case "bad_email":
       return [
         `Good fit, but ${lead.contact_email ?? "the address"} can’t receive email: ${lead.email_check_note ?? "the check failed."} Nothing will be sent to it. If you find another address, add it below and press Save and send.`,
@@ -220,7 +220,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
                     <div className="mail">
                       <div className="mail-head">
                         <div>
-                          <span>From</span>Hitarth Desai &lt;{senderAddress() || "your Gmail"}&gt;
+                          <span>From</span>Hitarth Desai &lt;{senderAddress() || "your mailbox"}&gt;
                         </div>
                         <div>
                           <span>To</span>

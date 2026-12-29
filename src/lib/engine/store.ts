@@ -34,7 +34,7 @@ export const LEAD_GROUPS = {
     statuses: ["contacted", "done"],
     note: "You’ve emailed them. Follow-ups go out by themselves and stop the moment they reply.",
   },
-  replied: { label: "Replied", statuses: ["replied"], note: "They wrote back. Answer them from your Gmail inbox." },
+  replied: { label: "Replied", statuses: ["replied"], note: "They wrote back. Answer them from your inbox." },
   unchecked: {
     label: "Not checked yet",
     statuses: ["new"],
@@ -98,6 +98,8 @@ export type Email = {
   send_after: string;
   sent_at: string | null;
   message_id: string | null;
+  /** The mailbox it went out from; null means Gmail. */
+  sent_from: string | null;
   error: string | null;
   created_at: string;
 };

@@ -1,12 +1,13 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import type { Mailbox } from "./mailer";
 import { getState, setState } from "./settings";
 
 /**
- * Whether Gmail and the AI worked the last time the engine used them, so the dashboard can say
+ * Whether the mailboxes and the AI worked the last time the engine used them, so the dashboard can say
  * "Gmail didn't accept the app password" instead of the problem showing up only as missing emails.
  */
-export type Service = "ai" | "gmail";
+export type Service = "ai" | Mailbox["id"];
 export type Health = {
   ok: boolean;
   message: string;
@@ -34,8 +35,8 @@ export async function stillRefused(service: Service, key: string) {
   return !!health && !health.ok && health.key === key && Date.now() - health.at < BACK_OFF_MS;
 }
 
-/** Gmail errors that mean the sign-in itself is wrong, worded for the dashboard. */
-export function gmailProblem(error: unknown) {
+/** Mail errors that mean the sign-in itself is wrong, worded for the dashboard. */
+export function signInProblem(error: unknown, box: Mailbox) {
   const e = error as { code?: string; responseCode?: number; authenticationFailed?: boolean; message?: string; response?: string };
   const text = `${e?.message ?? ""} ${e?.response ?? ""}`;
   if (
@@ -44,7 +45,7 @@ export function gmailProblem(error: unknown) {
     e?.authenticationFailed ||
     /AUTHENTICATIONFAILED|Invalid credentials|Username and Password not accepted|Application-specific password required/i.test(text)
   ) {
-    return "Gmail didn’t accept the app password. Create a new one at myaccount.google.com/apppasswords and replace GMAIL_APP_PASSWORD in Vercel.";
+    return `${box.label} didn’t accept the password for ${box.user}. ${box.fix}`;
   }
   return null;
 }

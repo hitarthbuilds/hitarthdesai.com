@@ -11,8 +11,8 @@ type Row = { id: string; lead_id: string; company: string; step: number; to_emai
 const STEP = ["First email", "Follow-up 1", "Follow-up 2"];
 const TABS = {
   upcoming: { label: "Going out", note: "Lined up to send. Follow-ups only go out if the company hasn’t replied by then." },
-  sent: { label: "Sent", note: "Everything sent so far. Copies are also in your Gmail Sent folder." },
-  failed: { label: "Failed", note: "Gmail refused these. Press Retry once the problem is fixed." },
+  sent: { label: "Sent", note: "Everything sent so far. Copies are usually in the mailbox’s Sent folder too." },
+  failed: { label: "Failed", note: "The mail server refused these. Press Retry once the problem is fixed." },
 } as const;
 
 export default async function OutboxPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {

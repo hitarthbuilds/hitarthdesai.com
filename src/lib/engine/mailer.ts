@@ -6,38 +6,87 @@ import type { Settings } from "./settings";
 import { unsubscribeToken } from "./tokens";
 
 /**
- * Sends from the Gmail account in GMAIL_USER over SMTP, signed in with a Google app password
- * (GMAIL_APP_PASSWORD). Gmail keeps a copy in Sent, so every email is also visible in the inbox.
+ * The mailboxes email goes out from. hitarth@hitarthdesai.com (on Zoho: MAIL_USER, MAIL_PASSWORD) is
+ * used once its password is set; until then the Gmail account does it (GMAIL_USER,
+ * GMAIL_APP_PASSWORD). Both take an app password. A follow-up always goes out from the mailbox that
+ * sent the first email, and both inboxes are read for replies.
  */
-export const senderAddress = () => process.env.GMAIL_USER?.trim() ?? "";
-export const gmailPassword = () => process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "") ?? "";
+export type Mailbox = {
+  id: "domain" | "gmail";
+  user: string;
+  pass: string;
+  smtp: string;
+  imap: string;
+  /** Names the mailbox in messages, and where to fix a refused password. */
+  label: string;
+  fix: string;
+};
 
-/**
- * What's wrong with the Gmail settings, before ever signing in. A Google app password is 16
- * letters; anything else is a paste mistake, and repeated failed sign-ins can get the account
- * flagged, so the engine doesn't try.
- */
-export function gmailSetupProblem() {
-  if (!senderAddress()) return "GMAIL_USER isn’t set in Vercel.";
-  if (!gmailPassword()) return "GMAIL_APP_PASSWORD isn’t set in Vercel.";
-  if (!/^[a-z]{16}$/i.test(gmailPassword()))
-    return "GMAIL_APP_PASSWORD in Vercel isn’t a Google app password (those are 16 letters, shown in four groups of four).";
-  return null;
+const compact = (value: string | undefined) => value?.replace(/\s+/g, "") ?? "";
+const gmailUser = () => process.env.GMAIL_USER?.trim() ?? "";
+/** The address on the site's own domain, whether or not its password has been set yet. */
+export const domainAddress = () => process.env.MAIL_USER?.trim() ?? "";
+
+/** Every mailbox that is set up, the one new emails go out from first. */
+export function mailboxes(): Mailbox[] {
+  const list: Mailbox[] = [];
+  if (domainAddress() && compact(process.env.MAIL_PASSWORD)) {
+    list.push({
+      id: "domain",
+      user: domainAddress(),
+      pass: compact(process.env.MAIL_PASSWORD),
+      smtp: process.env.MAIL_SMTP_HOST?.trim() || "smtppro.zoho.in",
+      imap: process.env.MAIL_IMAP_HOST?.trim() || "imappro.zoho.in",
+      label: "Zoho",
+      fix: "Check that IMAP is on in Zoho Mail’s settings and that your Zoho plan includes IMAP and SMTP, then create a new app password at accounts.zoho.in and replace MAIL_PASSWORD in Vercel.",
+    });
+  }
+  // A Google app password is 16 letters; anything else is a paste mistake, and repeated failed
+  // sign-ins can get the account flagged, so it isn't tried.
+  const pass = compact(process.env.GMAIL_APP_PASSWORD);
+  if (gmailUser() && /^[a-z]{16}$/i.test(pass)) {
+    list.push({
+      id: "gmail",
+      user: gmailUser(),
+      pass,
+      smtp: "smtp.gmail.com",
+      imap: "imap.gmail.com",
+      label: "Gmail",
+      fix: "Create a new one at myaccount.google.com/apppasswords and replace GMAIL_APP_PASSWORD in Vercel.",
+    });
+  }
+  return list;
 }
-export const hasGmail = () => !gmailSetupProblem();
-/** Identifies the current Gmail sign-in without storing it (see health.ts). */
-export const gmailKey = () => fingerprint(`${senderAddress()}:${gmailPassword()}`);
 
-let transport: Transporter | null = null;
-function smtp() {
-  transport ??= nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    auth: { user: senderAddress(), pass: gmailPassword() },
-    connectionTimeout: 20_000,
-    socketTimeout: 30_000,
-  });
+/** The mailbox new emails go out from. */
+export const primaryMailbox = (): Mailbox | null => mailboxes()[0] ?? null;
+export const senderAddress = () => primaryMailbox()?.user ?? gmailUser();
+export const hasMail = () => mailboxes().length > 0;
+
+/** What's wrong with the mail settings, before ever signing in. */
+export function mailSetupProblem() {
+  if (hasMail()) return null;
+  if (!gmailUser()) return "GMAIL_USER isn’t set in Vercel.";
+  if (!compact(process.env.GMAIL_APP_PASSWORD)) return "GMAIL_APP_PASSWORD isn’t set in Vercel.";
+  return "GMAIL_APP_PASSWORD in Vercel isn’t a Google app password (those are 16 letters, shown in four groups of four).";
+}
+/** Identifies a mailbox's current sign-in without storing it (see health.ts). */
+export const mailKey = (box: Mailbox) => fingerprint(`${box.user}:${box.pass}`);
+
+const transports = new Map<string, Transporter>();
+function smtp(box: Mailbox) {
+  let transport = transports.get(box.id);
+  if (!transport) {
+    transport = nodemailer.createTransport({
+      host: box.smtp,
+      port: 465,
+      secure: true,
+      auth: { user: box.user, pass: box.pass },
+      connectionTimeout: 20_000,
+      socketTimeout: 30_000,
+    });
+    transports.set(box.id, transport);
+  }
   return transport;
 }
 
@@ -64,9 +113,9 @@ export type Outgoing = {
 };
 
 /** Sends one plain-text email and returns its Message-ID. */
-export async function sendEmail(settings: Settings, email: Outgoing) {
-  const from = senderAddress();
-  const info = await smtp().sendMail({
+export async function sendEmail(settings: Settings, email: Outgoing, box: Mailbox) {
+  const from = box.user;
+  const info = await smtp(box).sendMail({
     from: { name: PROFILE.name, address: from },
     to: email.to,
     subject: email.replyTo && !/^re:/i.test(email.subject) ? `Re: ${email.subject}` : email.subject,
@@ -83,6 +132,15 @@ export async function sendEmail(settings: Settings, email: Outgoing) {
 
 /** Tells Hitarth about a project enquiry from the site. Replying to it answers the person who wrote. */
 export async function notifyOwner(subject: string, text: string, replyTo: string) {
-  const to = senderAddress();
-  await smtp().sendMail({ from: { name: "hitarthdesai.com", address: to }, to, replyTo, subject, text });
+  let failure: unknown = new Error("No mailbox is set up");
+  for (const box of mailboxes()) {
+    try {
+      // Gmail is the inbox he reads, whichever mailbox sends it.
+      await smtp(box).sendMail({ from: { name: "hitarthdesai.com", address: box.user }, to: gmailUser() || box.user, replyTo, subject, text });
+      return;
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
 }

@@ -213,3 +213,6 @@
 .adm .stack,.adm .grid2{grid-template-columns:minmax(0,1fr)}
 .adm .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:900px){.adm .grid2{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,1fr)}}
+.adm .linkmaker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1.4fr) auto;gap:8px;align-items:center}
+.adm code{font:500 12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (max-width:900px){.adm .linkmaker{grid-template-columns:minmax(0,1fr)}}

@@ -78,6 +78,20 @@ const SCHEMA = [
     amount int not null,
     paid_at timestamptz not null default now()
   )`,
+  // Payments from clients who didn't come through outreach have a name instead of a lead.
+  `alter table payments alter column lead_id drop not null`,
+  `alter table payments add column if not exists client text`,
+  // Which mailbox sent an email; null means Gmail, from before there were two.
+  `alter table emails add column if not exists sent_from text`,
+  // Tagged links to share (/go/<code>), made on the Visitors page.
+  `create table if not exists links (
+    code text primary key,
+    place text not null,
+    medium text not null,
+    path text not null,
+    note text,
+    created_at timestamptz not null default now()
+  )`,
   `create table if not exists enquiries (
     id bigserial primary key,
     name text not null,
