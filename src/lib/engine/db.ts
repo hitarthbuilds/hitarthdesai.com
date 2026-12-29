@@ -78,6 +78,17 @@ const SCHEMA = [
     amount int not null,
     paid_at timestamptz not null default now()
   )`,
+  `create table if not exists enquiries (
+    id bigserial primary key,
+    name text not null,
+    email text not null,
+    message text not null,
+    budget text,
+    country text,
+    page text,
+    done boolean not null default false,
+    created_at timestamptz not null default now()
+  )`,
   `create table if not exists suppressions (
     email text primary key,
     reason text not null,

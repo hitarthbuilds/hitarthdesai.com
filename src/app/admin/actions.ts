@@ -161,6 +161,13 @@ export async function removePayment(form: FormData) {
   back(`/admin/leads/${str(form, "id")}`, "Payment removed.");
 }
 
+/** Ticks off a project enquiry from the site's form. */
+export async function finishEnquiry(form: FormData) {
+  await requireAdmin();
+  await q(`update enquiries set done = true where id = $1`, [str(form, "id")]);
+  back("/admin", "Enquiry marked as answered.");
+}
+
 // ── Outbox ──────────────────────────────────────────────────────────────────
 
 export async function cancelEmail(form: FormData) {

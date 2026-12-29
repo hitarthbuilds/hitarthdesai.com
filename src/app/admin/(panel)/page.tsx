@@ -6,7 +6,7 @@ import { getHealth } from "@/lib/engine/health";
 import { gmailSetupProblem, senderAddress } from "@/lib/engine/mailer";
 import { rankerStatus } from "@/lib/engine/ranker";
 import { getSettings, type Settings } from "@/lib/engine/settings";
-import { runNow, sendTest, setPaused } from "../actions";
+import { finishEnquiry, runNow, sendTest, setPaused } from "../actions";
 import { Submit } from "../client";
 import { FitPill, Flash, MailCheck, StatusPill, ago, istHour, rupees, when } from "../ui";
 
@@ -43,7 +43,7 @@ function nextWindow(settings: Settings) {
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { ok, err } = await searchParams;
-  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }], aiHealth, gmailHealth, fits, [income], ranker] = await Promise.all([
+  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }], aiHealth, gmailHealth, fits, [income], ranker, enquiries] = await Promise.all([
     getSettings(),
     q<Record<string, number>>(
       `select count(*)::int as found,
@@ -84,6 +84,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
        from payments`,
     ),
     rankerStatus(),
+    q<{ id: string; name: string; email: string; message: string; budget: string | null; country: string | null; page: string | null; created_at: string }>(
+      `select * from enquiries where not done order by created_at desc limit 20`,
+    ),
   ]);
 
   const remaining = Math.max(0, settings.monthlyGoal - income.month);
@@ -200,6 +203,40 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
 
       <div className="stack">
         <Flash ok={ok} err={err} />
+
+        {enquiries.length > 0 && (
+          <section className="card" style={{ borderColor: "#bfe5cc" }}>
+            <div className="card-head">
+              <h2>
+                {enquiries.length} project {enquiries.length === 1 ? "enquiry" : "enquiries"} to answer
+              </h2>
+              <p>Sent from the form on your site.</p>
+            </div>
+            <ul className="fits">
+              {enquiries.map((e) => (
+                <li key={e.id}>
+                  <div className="fit-top">
+                    <strong>{e.name}</strong>
+                    <span className="small muted">{[e.country, e.budget, ago(e.created_at)].filter(Boolean).join(" · ")}</span>
+                  </div>
+                  <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "6px 0" }}>{e.message}</p>
+                  {e.page && <p className="small muted">Came from {e.page}</p>}
+                  <div className="btn-row" style={{ marginTop: 8 }}>
+                    <a className="btn btn-primary" href={`mailto:${encodeURIComponent(e.email)}?subject=${encodeURIComponent("Your project")}`}>
+                      Reply to {e.email}
+                    </a>
+                    <form action={finishEnquiry}>
+                      <input type="hidden" name="id" value={e.id} />
+                      <Submit className="btn" busy="Saving…">
+                        Answered
+                      </Submit>
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className={`switch ${settings.paused ? "off" : "on"}`}>
           <div className="switch-state">

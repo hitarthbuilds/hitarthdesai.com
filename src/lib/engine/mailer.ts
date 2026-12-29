@@ -80,3 +80,9 @@ export async function sendEmail(settings: Settings, email: Outgoing) {
   });
   return info.messageId as string;
 }
+
+/** Tells Hitarth about a project enquiry from the site. Replying to it answers the person who wrote. */
+export async function notifyOwner(subject: string, text: string, replyTo: string) {
+  const to = senderAddress();
+  await smtp().sendMail({ from: { name: "hitarthdesai.com", address: to }, to, replyTo, subject, text });
+}

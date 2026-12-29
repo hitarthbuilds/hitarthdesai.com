@@ -36,6 +36,12 @@ export function Contact() {
               <p className="finale-lede" data-reveal="up">
                 For AI systems roles, freelance projects, or a conversation about something I’ve built.
               </p>
+              <a className="resume-link" href="/contact" data-track="contact_click" data-track-method="form" data-reveal="up">
+                <span className="roll">
+                  <span>Tell me about a project →</span>
+                  <span aria-hidden="true">Tell me about a project →</span>
+                </span>
+              </a>
               <a className="resume-link" href={PROFILE.resume} download="Hitarth-Desai-Resume.pdf" data-reveal="up">
                 <span className="roll">
                   <span>Download résumé (PDF) ↓</span>

@@ -1,0 +1,16 @@
+/* /contact: the project enquiry form. */
+.enquiry{border-top:1px solid #333;padding:clamp(28px,3vw,54px) 0 clamp(62px,7vw,130px);max-width:640px}
+.enquiry-form{display:grid}
+.enquiry-form label{font-size:15px;font-weight:700;margin:20px 0 7px}
+.enquiry-form label:first-of-type{margin-top:0}
+.enquiry-form :is(input,textarea){width:100%;font:400 17px/1.45 var(--sans);color:#101010;background:#fff;border:1px solid #8a8a8a;border-radius:0;padding:12px 14px}
+.enquiry-form textarea{resize:vertical;min-height:140px}
+.enquiry-form :is(input,textarea):focus-visible{outline:3px solid #101010;outline-offset:2px}
+.enquiry-form button{justify-self:start;margin-top:26px;border:0;background:#101010;color:#fff;font:700 17px/1 var(--sans);padding:17px 34px}
+.enquiry-form button:hover{background:#3a3a3a}
+.enquiry-form button:disabled{opacity:.6}
+.enquiry-trap{position:absolute;left:-9999px}
+.case-body .enquiry-error{margin-top:18px;color:#a11212;font-weight:700}
+.case-body .enquiry-sent{font-size:clamp(20px,1.8vw,28px);line-height:1.4}
+.case-body .enquiry-note{margin-top:30px;font-size:15px;line-height:1.5;color:#444}
+.case-body .enquiry-note a{text-decoration:underline;text-underline-offset:.16em}

@@ -75,3 +75,11 @@
 .case-body .nf-code {margin:0;padding-bottom:clamp(16px,2.2vw,34px);font:700 min(34vw,52svh)/.8 var(--display);letter-spacing:-.06em;color:#111}
 .case-body .nf .blog-intro {padding-top:clamp(26px,3vw,54px);border-top:1px solid #333}
 .case-body .nf .blog-intro a {text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}
+
+/* End of a post: a way to hire the person who wrote it. */
+.project-cta{display:flex;justify-content:space-between;align-items:center;gap:28px clamp(24px,5vw,90px);flex-wrap:wrap;background:#fff;border-top:1px solid #333;padding:clamp(34px,4vw,72px) var(--pad)}
+.project-cta div{flex:1 1 380px;max-width:760px}
+.project-cta h2{font:700 clamp(34px,3.6vw,64px)/.95 var(--display);text-transform:uppercase;letter-spacing:-.04em}
+.case-body .project-cta p{margin-top:14px;font-size:clamp(16px,1.2vw,20px);line-height:1.5;color:#323232}
+.project-cta a{background:#101010;color:#fff;text-decoration:none;font-weight:700;font-size:17px;line-height:1.2;padding:18px 28px}
+.project-cta a:hover{background:#3a3a3a}

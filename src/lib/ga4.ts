@@ -95,14 +95,15 @@ const nums = (row: NonNullable<Report["rows"]>[number]) => (row.metricValues ?? 
 
 /** What counts as someone taking an interest (sent by components/Tracking.tsx). */
 const ACTIONS: Record<string, string> = {
-  contact_click: "Clicked email, LinkedIn, phone or booking",
+  generate_lead: "Sent you a project enquiry",
+  contact_click: "Clicked to contact you",
   resume_download: "Downloaded your résumé",
   social_click: "Opened your GitHub, X or other profile",
   select_content: "Opened a project or post",
   outbound_click: "Clicked another outside link",
 };
 
-export type Totals = { visitors: number; newVisitors: number; visits: number; views: number; seconds: number };
+export type Totals = { visitors: number; stayed: number; visits: number; views: number; seconds: number };
 export type Ranked = { name: string; n: number };
 export type Visit = { at: string; place: string; source: string; landing: string; device: string; n: number };
 export type Overview = {
@@ -125,13 +126,21 @@ const place = (city: string, country: string) => [known(city), known(country)].f
 const sourceName = (source: string) => (source === "(direct)" ? "Direct (typed it, or an app hid the link)" : known(source) || "Unknown");
 const pageName = (path: string) => (path === "/" ? "Home" : known(path) || "Unknown page");
 
-async function loadOverview(days: Days): Promise<Overview> {
+async function loadOverview(days: Days, abroad: boolean): Promise<Overview> {
+  // Abroad means a known country other than India; "(not set)" is nearly always a bot.
+  const not = (value: string) => ({ notExpression: { filter: { fieldName: "country", stringFilter: { value } } } });
+  const outside = abroad ? [not("India"), not("(not set)")] : [];
+  const where = (...also: object[]) => {
+    const expressions = [...outside, ...also];
+    return expressions.length ? { dimensionFilter: { andGroup: { expressions } } } : {};
+  };
   // Full days only, so the comparison is fair; today is shown separately.
   const current = { startDate: `${days}daysAgo`, endDate: "yesterday" };
   const recent = { startDate: `${days}daysAgo`, endDate: "today" };
   const previous = { startDate: `${days * 2}daysAgo`, endDate: `${days + 1}daysAgo` };
   const top = (dimensions: string[], metric: string, limit = 10) => ({
     dateRanges: [recent],
+    ...where(),
     dimensions: names(...dimensions),
     metrics: names(metric),
     orderBys: [{ metric: { metricName: metric }, desc: true }],
@@ -139,7 +148,8 @@ async function loadOverview(days: Days): Promise<Overview> {
   });
   const totals = (range: object) => ({
     dateRanges: [range],
-    metrics: names("activeUsers", "newUsers", "sessions", "screenPageViews", "averageSessionDuration"),
+    ...where(),
+    metrics: names("activeUsers", "engagedSessions", "sessions", "screenPageViews", "averageSessionDuration"),
   });
 
   // The API takes at most five reports per batch.
@@ -148,18 +158,18 @@ async function loadOverview(days: Days): Promise<Overview> {
       requests: [
         totals(current),
         totals(previous),
-        { dateRanges: [recent], dimensions: names("date"), metrics: names("activeUsers"), limit: 100 },
+        { dateRanges: [recent], ...where(), dimensions: names("date"), metrics: names("activeUsers"), limit: 100 },
         top(["sessionSource"], "sessions"),
         top(["city", "country"], "activeUsers"),
       ],
     }),
     call<{ reports: Report[] }>("batchRunReports", {
       requests: [
-        top(["pagePath"], "screenPageViews"),
+        top(["pagePath"], "userEngagementDuration"),
         top(["deviceCategory"], "activeUsers"),
         {
           ...top(["eventName"], "eventCount"),
-          dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: Object.keys(ACTIONS) } } },
+          ...where({ filter: { fieldName: "eventName", inListFilter: { values: Object.keys(ACTIONS) } } }),
         },
         {
           dateRanges: [recent],
@@ -167,7 +177,7 @@ async function loadOverview(days: Days): Promise<Overview> {
           metrics: names("sessions"),
           orderBys: [{ dimension: { dimensionName: "dateHourMinute" }, desc: true }],
           // Sessions are listed once, at the minute they began.
-          dimensionFilter: { filter: { fieldName: "eventName", stringFilter: { value: "session_start" } } },
+          ...where({ filter: { fieldName: "eventName", stringFilter: { value: "session_start" } } }),
           limit: 40,
         },
       ],
@@ -177,8 +187,8 @@ async function loadOverview(days: Days): Promise<Overview> {
   const [pages, devices, actions, visits] = b.reports;
 
   const readTotals = (report: Report): Totals => {
-    const [visitors = 0, newVisitors = 0, sessions = 0, views = 0, seconds = 0] = report.rows?.[0] ? nums(report.rows[0]) : [];
-    return { visitors, newVisitors, visits: sessions, views, seconds };
+    const [visitors = 0, stayed = 0, sessions = 0, views = 0, seconds = 0] = report.rows?.[0] ? nums(report.rows[0]) : [];
+    return { visitors, stayed, visits: sessions, views, seconds };
   };
   const ranked = (report: Report, name: (d: string[]) => string): Ranked[] =>
     (report.rows ?? []).map((row) => ({ name: name(dims(row)), n: nums(row)[0] }));
@@ -203,7 +213,8 @@ async function loadOverview(days: Days): Promise<Overview> {
     days: series,
     sources: ranked(sources, ([s]) => sourceName(s)),
     places: ranked(places, ([city, country]) => place(city, country)),
-    pages: ranked(pages, ([path]) => pageName(path)),
+    // Seconds to minutes; pages closed straight away drop out, which hides most bots.
+    pages: ranked(pages, ([path]) => pageName(path)).map((p) => ({ ...p, n: Math.round(p.n / 60) })).filter((p) => p.n > 0),
     devices: ranked(devices, ([d]) => d),
     actions: ranked(actions, ([e]) => ACTIONS[e] ?? e),
     visits: (visits.rows ?? []).map((row) => {
@@ -245,5 +256,5 @@ function remember<T>(key: string, seconds: number, load: () => Promise<T>): Prom
   return value;
 }
 
-export const getOverview = (days: Days) => remember(`overview:${days}`, 300, () => loadOverview(days));
+export const getOverview = (days: Days, abroad: boolean) => remember(`overview:${days}:${abroad}`, 300, () => loadOverview(days, abroad));
 export const getLive = () => remember("live", 30, loadLive);

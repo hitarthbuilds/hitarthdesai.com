@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ProjectCta } from "@/components/ProjectCta";
 import { SubHeader } from "@/components/SubHeader";
 import { Words } from "@/components/Words";
 import { PROFILE } from "@/content/profile";
@@ -85,6 +86,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           </div>
         </article>
       </main>
+      <ProjectCta from={`/blog/${meta.slug}`} />
       <footer className="case-footer case-footer--posts">
         <a className="case-foot-item" href={`/blog/${prev.slug}`} data-cursor="Read">
           <span>← Newer note</span>

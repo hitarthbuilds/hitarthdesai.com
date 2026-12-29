@@ -16,8 +16,11 @@ const minute = (at: string) => {
   return date.toLocaleString("en-IN", { timeZone: "UTC", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 };
 
-export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
-  const requested = Number((await searchParams).days);
+export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ days?: string; where?: string }> }) {
+  const params = await searchParams;
+  const requested = Number(params.days);
+  const abroad = params.where === "abroad";
+  const href = (d: Days, outside: boolean) => `/admin/analytics?days=${d}${outside ? "&where=abroad" : ""}`;
   const days: Days = RANGES.find((d) => d === requested) ?? 28;
   return (
     <>
@@ -32,13 +35,20 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           </Suspense>
           <nav className="chips" aria-label="Period" style={{ margin: 0 }}>
             {RANGES.map((d) => (
-              <Link key={d} href={`/admin/analytics?days=${d}`} aria-current={d === days ? "page" : undefined}>
+              <Link key={d} href={href(d, abroad)} aria-current={d === days ? "page" : undefined}>
                 Last {d} days
               </Link>
             ))}
+            <span style={{ width: 10 }} />
+            <Link href={href(days, false)} aria-current={abroad ? undefined : "page"}>
+              Everywhere
+            </Link>
+            <Link href={href(days, true)} aria-current={abroad ? "page" : undefined}>
+              Outside India
+            </Link>
           </nav>
-          <Suspense key={days} fallback={<section className="card empty">Loading from Google Analytics…</section>}>
-            <Report days={days} />
+          <Suspense key={`${days}${abroad}`} fallback={<section className="card empty">Loading from Google Analytics…</section>}>
+            <Report days={days} abroad={abroad} />
           </Suspense>
         </div>
       ) : (
@@ -83,14 +93,14 @@ async function LiveNow() {
   );
 }
 
-async function Report({ days }: { days: Days }) {
-  const { data, error } = await settle(getOverview(days));
+async function Report({ days, abroad }: { days: Days; abroad: boolean }) {
+  const { data, error } = await settle(getOverview(days, abroad));
   if (!data) return <Problem error={error} />;
   const { now, before } = data;
   const tiles: { label: string; key: keyof Totals; show: (n: number) => string }[] = [
     { label: "Visitors", key: "visitors", show: num },
-    { label: "New visitors", key: "newVisitors", show: num },
     { label: "Visits", key: "visits", show: num },
+    { label: "Visits that stayed", key: "stayed", show: num },
     { label: "Pages viewed", key: "views", show: num },
     { label: "Average visit", key: "seconds", show: time },
   ];
@@ -108,6 +118,10 @@ async function Report({ days }: { days: Days }) {
         ))}
       </section>
 
+      <p className="chip-note" style={{ margin: 0 }}>
+        Visits that stayed lasted over 10 seconds or opened a second page. The rest are often bots.
+      </p>
+
       <section className="card">
         <div className="card-head">
           <h2>Visitors a day</h2>
@@ -119,7 +133,7 @@ async function Report({ days }: { days: Days }) {
       <div className="grid2">
         <List title="How they found you" unit="Visits" rows={data.sources} />
         <List title="Where they are" unit="Visitors" rows={data.places} />
-        <List title="What they looked at" unit="Views" rows={data.pages} />
+        <List title="What they read" unit="Minutes" rows={data.pages} />
         <div className="stack" style={{ alignContent: "start" }}>
           <List title="What they did" unit="Times" rows={data.actions} empty="No clicks on contact links, your résumé or projects in this period." />
           <List title="What they used" unit="Visitors" rows={data.devices} />
