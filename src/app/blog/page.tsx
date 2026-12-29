@@ -52,6 +52,24 @@ export default function BlogIndex() {
           ))}
         </ol>
       </main>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Blog",
+            name: `Field notes — ${PROFILE.name}`,
+            url: `${PROFILE.url}/blog`,
+            author: { "@type": "Person", name: PROFILE.name, url: PROFILE.url, jobTitle: PROFILE.title },
+            blogPost: posts.map((p) => ({
+              "@type": "BlogPosting",
+              headline: p.title,
+              url: `${PROFILE.url}/blog/${p.slug}`,
+              datePublished: p.date,
+            })),
+          }),
+        }}
+      />
     </div>
   );
 }

@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: p.name,
     description: p.description,
     alternates: { canonical: `/projects/${p.slug}` },
-    openGraph: { type: "article", title: `${p.name} — ${PROFILE.name}`, description: p.description, url: `/projects/${p.slug}` },
+    openGraph: { type: "article", siteName: PROFILE.name, title: `${p.name} — ${PROFILE.name}`, description: p.description, url: `/projects/${p.slug}` },
   };
 }
 
@@ -126,6 +126,20 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
             image: `${PROFILE.url}${project.image}`,
             creator: { "@type": "Person", name: PROFILE.name, url: PROFILE.url },
             keywords: project.tools.join(", "),
+          }),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: PROFILE.name, item: PROFILE.url },
+              { "@type": "ListItem", position: 2, name: "Selected work", item: `${PROFILE.url}/#work` },
+              { "@type": "ListItem", position: 3, name: project.name },
+            ],
           }),
         }}
       />
