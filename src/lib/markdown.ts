@@ -12,6 +12,8 @@ let hl: Promise<Highlighter> | null = null;
 const highlighter = () => (hl ??= createHighlighter({ themes: [THEME], langs: LANGS }));
 
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// marked escapes heading text; React escapes the contents list again, so give it plain characters.
+const unescape = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 
 export async function renderMarkdown(src: string): Promise<{ html: string; headings: Heading[] }> {
   const h = await highlighter();
@@ -34,7 +36,7 @@ export async function renderMarkdown(src: string): Promise<{ html: string; headi
         const n = seen.get(id) ?? 0;
         seen.set(id, n + 1);
         if (n) id = `${id}-${n}`;
-        if (depth === 2 || depth === 3) headings.push({ id, text: inner.replace(/<[^>]+>/g, ""), depth });
+        if (depth === 2 || depth === 3) headings.push({ id, text: unescape(inner.replace(/<[^>]+>/g, "")), depth });
         return `<h${depth} id="${id}">${inner}</h${depth}>`;
       },
       link({ href, title, tokens }) {

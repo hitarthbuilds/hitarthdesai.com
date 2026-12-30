@@ -6,10 +6,14 @@ import "@/styles/case.css";
 import "@/styles/blog.css";
 import "@/styles/contact.css";
 
+const DESCRIPTION = "Hire Hitarth Desai for contract work: AI features, document extraction, SaaS products, web apps and websites. Remote, worldwide.";
+
 export const metadata: Metadata = {
   title: "Start a project",
-  description: "Hire Hitarth Desai for contract work: AI features, document extraction, SaaS products, web apps and websites. Remote, worldwide.",
+  description: DESCRIPTION,
   alternates: { canonical: "/contact" },
+  // Without its own entry the page inherits the home page's title and URL when shared.
+  openGraph: { type: "website", siteName: PROFILE.name, title: `Start a project — ${PROFILE.name}`, description: DESCRIPTION, url: "/contact", images: [{ url: "/opengraph-image.jpg", width: 1200, height: 630 }] },
 };
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
