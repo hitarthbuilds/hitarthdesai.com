@@ -94,3 +94,34 @@ html.lenis,html.lenis body{height:auto}
 @keyframes title-scrub{from{clip-path:inset(0 0 100% 0);transform:translateY(.5em)}to{clip-path:inset(-20% -6% -20% -6%);transform:none}}
 @keyframes words-scrub{from{transform:translateY(calc(100% + .32em))}to{transform:none}}
 @keyframes up-scrub{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+
+/* More of the page answers to the scroll. Everything here rides the same switch as the reveals above
+   (scroll timelines, motion allowed, the app running), and every base state is the finished one, so
+   anything whose timeline cannot run is simply shown. */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    /* The rule under a section's label draws across as the heading arrives. */
+    .scrub:not(.reveal-fallback) .sec-head .kick{border-bottom-color:transparent;background:linear-gradient(var(--line),var(--line)) no-repeat 0 100%/100% 1px;animation:rule-draw linear both;animation-timeline:view();animation-range:entry 0% entry 150%}
+    /* The red ask opens out of the paper above it. */
+    .scrub:not(.reveal-fallback) [data-tone="light"]+.pitch{animation:pitch-open linear both;animation-timeline:view();animation-range:entry 0% entry 94%}
+    /* Services arrive from the side, one after another; the steps of the process from the other. */
+    .scrub:not(.reveal-fallback) :is(.sv-rows,.how-steps)>li[data-reveal="up"]{animation-name:side-scrub;animation-range:entry 0% entry 120%}
+    .scrub:not(.reveal-fallback) .how-steps>li{--from:6vw}
+    /* The photograph beside the steps drifts inside its frame for as long as the steps are on screen. */
+    .scrub:not(.reveal-fallback) .how{view-timeline:--how block}
+    .scrub:not(.reveal-fallback) .how-fig img{animation:drift linear both;animation-timeline:--how;animation-range:cover 0% cover 100%}
+    /* Plan cards stand up out of the page, leaning opposite ways, and each price rises out of a mask. */
+    .scrub:not(.reveal-fallback) .pl-card[data-reveal="up"]{transform-origin:50% 100%;animation-name:card-scrub;animation-range:entry 0% entry 110%}
+    .scrub:not(.reveal-fallback) .pl-card:nth-child(even){--lean:2.4deg}
+    .scrub:not(.reveal-fallback) .pl-price{animation:price-scrub linear both;animation-timeline:view();animation-range:entry 30% entry 170%}
+    /* Pictures beside the field notes open from their bottom edge. */
+    .scrub:not(.reveal-fallback) :is(.nt-lead,.nt-row) img{animation:open-up linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
+  }
+}
+@keyframes rule-draw{from{background-size:0% 1px}to{background-size:100% 1px}}
+@keyframes pitch-open{from{clip-path:inset(24% 9% 0 9%)}to{clip-path:inset(0 0 0 0)}}
+@keyframes side-scrub{from{opacity:0;transform:translateX(var(--from,-7vw))}to{opacity:1;transform:none}}
+@keyframes drift{from{transform:scale(1.14) translateY(-5.5%)}to{transform:scale(1.14) translateY(5.5%)}}
+@keyframes card-scrub{from{opacity:.25;transform:perspective(1400px) translateY(90px) rotateX(16deg) rotate(var(--lean,-2.4deg)) scale(.94)}to{opacity:1;transform:none}}
+@keyframes price-scrub{from{clip-path:inset(0 0 100% 0);transform:translateY(.28em)}to{clip-path:inset(-10% -6% -10% -6%);transform:none}}
+@keyframes open-up{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}

@@ -194,44 +194,45 @@
 .sec{position:relative;padding:clamp(84px,10vw,170px) var(--rail) calc(clamp(84px,10vw,170px) + var(--sheet)) var(--edge)}
 .sec-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:18px var(--gutter);margin-bottom:clamp(30px,4.6vw,76px)}
 .sec-head .kick{grid-column:1/-1;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.sec-title{font-size:clamp(2.6rem,7.4vw,8rem);line-height:.86;letter-spacing:-.035em;text-wrap:balance;max-width:11em}
+.sec-title{font-size:clamp(2.6rem,7.4vw,9.6rem);line-height:.86;letter-spacing:-.035em;text-wrap:balance;max-width:11em}
 @media (max-width:700px){.sec-head{grid-template-columns:minmax(0,1fr)}.sec-head .btn{justify-self:start}}
 
-/* Client testimonials (Voices.tsx): the clients down one side, one of them quoted large on the other.
-   Without scripts, or with a single quote, there is no list and every quote is set out in full. */
-.vo{display:grid;gap:clamp(30px,5vw,90px);align-items:start}
-.vo-list{display:none}
-.interactive:not(.reveal-fallback) .vo:not([data-one]){grid-template-columns:minmax(0,4fr) minmax(0,8fr)}
-.interactive:not(.reveal-fallback) .vo:not([data-one]) .vo-list{display:grid;border-top:1px solid var(--line)}
-.vo-tab{position:relative;display:grid;grid-template-columns:2.4rem minmax(0,1fr) auto;align-items:baseline;gap:10px;padding:14px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
-.vo-tab .mono{color:var(--mute)}
-.vo-tab-name{font-size:clamp(1.4rem,2vw,2.1rem);line-height:1.05;justify-self:start;padding-right:.1em;color:var(--mute);transition:color .4s ease}
-.vo-tab[aria-selected="true"] .vo-tab-name{color:var(--fg)}
-@media (hover:hover){.vo-tab:hover{opacity:1}}
-.vo-tab:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-.vo-bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--gold);transform:scaleX(0);transform-origin:left}
-.vo-tab[aria-selected="true"] .vo-bar{transform:scaleX(1)}
-.vo-stage{display:grid;gap:clamp(40px,5vw,70px);min-width:0}
-/* Every quote sits in the same cell, so the stage is as tall as the longest and nothing jumps when they change. */
-.interactive:not(.reveal-fallback) .vo-stage{gap:0}
-.interactive:not(.reveal-fallback) .vo-quote{grid-area:1/1}
-.interactive:not(.reveal-fallback) .vo-quote:not([data-active]){visibility:hidden}
+/* Two moves the scroll-driven stages share (the work reel and the testimonials).
+   .cut: a picture drawn in along a slanted edge, the cut of the H mark. --v runs 0 to 1 as it comes
+   in, --x 0 to 1 as the next one covers it.
+   .odo: a two-figure count that turns like an odometer; --f is the number being shown. */
+.cut{overflow:hidden;clip-path:polygon(0 calc((1 - var(--v,0)) * 126%),100% calc((1 - var(--v,0)) * 126% - 26%),100% 100%,0 100%)}
+.cut:first-child{--v:1}
+.cut img{width:100%;height:100%;object-fit:cover;object-position:top;transform:translateY(calc((1 - var(--v,0)) * 10% - var(--x,0) * 6%)) scale(calc(1.16 - var(--v,0) * .16));will-change:transform}
+.cut::after{content:"";position:absolute;inset:0;background:var(--ink);opacity:calc(var(--x,0) * .6);pointer-events:none}
+.cut[data-off]{visibility:hidden}
+.odo{display:block;height:.86em;overflow:clip;line-height:.86;font-variant-numeric:lining-nums tabular-nums}
+.odo-strip{display:grid;transform:translateY(calc(var(--f,0) * -.86em));will-change:transform}
+.odo i{display:block;height:.86em;font-style:normal}
+
+/* Client testimonials (Voices.tsx). Three forms, from plainest up:
+   listed in full (no scripts, or a single quote); a list of clients with the chosen one's words
+   beside it (phones, reduced motion, very long quotes); and the held stage on desktops, where the
+   scroll inks each client's words in and draws their site beside them. */
+.vo-stage{display:grid;gap:clamp(30px,5vw,90px);align-items:start}
+.vo-head,.vo-list,.vo-shots{display:none}
+.vo-quotes{display:grid;gap:clamp(40px,5vw,70px);min-width:0}
 .vo-quote{margin:0;display:grid;gap:clamp(20px,2.6vw,40px);align-content:start;min-width:0}
 .vo-quote blockquote,.vq blockquote{margin:0;display:grid;gap:.5em;letter-spacing:-.015em;text-wrap:pretty}
 .vo-quote blockquote p,.vq blockquote p{margin:0;font:inherit;color:inherit;max-width:none}
-.vo-quote blockquote{font-size:clamp(1.6rem,2.7vw,2.9rem);line-height:1.16}
-.vo-quote[data-len="m"] blockquote{font-size:clamp(1.4rem,2.1vw,2.3rem);line-height:1.2}
-.vo-quote[data-len="l"] blockquote{font-size:clamp(1.2rem,1.6vw,1.75rem);line-height:1.3;letter-spacing:-.01em}
+.vo-quote blockquote{font-size:clamp(1.7rem,3vw,3.3rem);line-height:1.14}
+.vo-quote[data-len="m"] blockquote{font-size:clamp(1.5rem,2.4vw,2.7rem);line-height:1.18}
+.vo-quote[data-len="l"] blockquote{font-size:clamp(1.3rem,1.9vw,2.15rem);line-height:1.24;letter-spacing:-.012em}
+.vo-quote[data-len="xl"] blockquote{font-size:clamp(1.15rem,1.5vw,1.7rem);line-height:1.3;letter-spacing:-.01em}
 .vo-w{display:inline-block}
-/* The mark keeps a full line box so the gradient covers the whole glyph; the margins take the spare room back. */
+/* The mark keeps a full line box so it is never clipped; the margins take the spare room back. */
 .vo-quote blockquote::before,.vq blockquote::before{content:"“";justify-self:start;font-family:var(--serif);font-size:clamp(3.4rem,5.4vw,5.6rem);line-height:1;margin:-.12em 0 -.5em;color:var(--gold)}
 .vq blockquote::before{font-size:clamp(3.2rem,4.4vw,4.6rem)}
 .vo-quote figcaption{display:grid;grid-template-columns:clamp(96px,10vw,150px) minmax(0,1fr) auto;align-items:center;gap:14px clamp(14px,1.8vw,26px);padding-top:clamp(16px,1.8vw,26px);border-top:1px solid var(--line)}
 .vo-quote figcaption[data-plain]{grid-template-columns:minmax(0,1fr) auto}
-.vo-tab-host{max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vo-shot{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:2px;background:var(--soft)}
-.vo-who{display:grid;gap:4px;min-width:0}
-.vo-who b{font-weight:600;font-size:1.1rem}
+.vo-shot{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:var(--soft)}
+.vo-who{display:grid;gap:8px;min-width:0}
+.vo-who b{font-size:clamp(1.5rem,2.2vw,2.5rem);line-height:.92}
 .vo-who span{color:var(--mute);font-size:.98rem;line-height:1.3}
 .vo-links{display:flex;flex-wrap:wrap;gap:0 18px;justify-content:flex-end}
 .vo-links a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.3em}
@@ -239,6 +240,23 @@
 .vo-quote[data-empty] .vo-who b{color:var(--mute)}
 .vo-flag{margin:0 0 clamp(22px,2.8vw,40px);padding:12px 16px;border-radius:2px;border:1.5px dashed color-mix(in srgb,var(--fg) 40%,transparent);color:var(--fg-2);max-width:64em;line-height:1.5}
 .vo-flag b{font-weight:600;color:var(--fg)}
+
+/* The list of clients, with the chosen one's words beside it. */
+.vo-tab{position:relative;display:grid;grid-template-columns:2.4rem minmax(0,1fr) auto;align-items:baseline;gap:10px;padding:14px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.vo-tab .mono{color:var(--mute)}
+.vo-tab-name{font-size:clamp(1.4rem,2vw,2.1rem);line-height:1.05;justify-self:start;padding-right:.1em;color:var(--mute);transition:color .4s ease}
+.vo-tab[aria-selected="true"] .vo-tab-name{color:var(--fg)}
+.vo-tab[aria-selected="true"] .vo-tab-n{color:var(--gold)}
+.vo-tab:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.vo-tab-host{max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vo-bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--gold);transform:scaleX(0);transform-origin:left}
+.vo-tab[aria-selected="true"] .vo-bar{transform:scaleX(1)}
+.interactive:not(.reveal-fallback) .vo:not([data-one]) .vo-stage{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}
+.interactive:not(.reveal-fallback) .vo:not([data-one]) .vo-list{display:grid;border-top:1px solid var(--line)}
+/* Every quote sits in the same cell, so the stage is as tall as the longest and nothing jumps when they change. */
+.interactive:not(.reveal-fallback) .vo-quotes{gap:0}
+.interactive:not(.reveal-fallback) .vo-quote{grid-area:1/1}
+.interactive:not(.reveal-fallback) .vo-quote:not([data-active]){visibility:hidden}
 @media (prefers-reduced-motion:no-preference){
   .vo[data-run] .vo-tab[aria-selected="true"] .vo-bar{animation:vo-run 8s linear both}
   .vo[data-run]:hover .vo-bar,.vo[data-run]:focus-within .vo-bar{animation-play-state:paused}
@@ -249,7 +267,7 @@
   @keyframes vo-w{from{opacity:0;transform:translateY(.5em) rotate(2deg)}to{opacity:1;transform:none}}
 }
 @media (max-width:900px){
-  .interactive:not(.reveal-fallback) .vo:not([data-one]){grid-template-columns:minmax(0,1fr);gap:22px}
+  .interactive:not(.reveal-fallback) .vo:not([data-one]) .vo-stage{grid-template-columns:minmax(0,1fr);gap:22px}
   .interactive:not(.reveal-fallback) .vo:not([data-one]) .vo-list{display:flex;gap:8px;overflow-x:auto;border-top:0;margin:0 calc(var(--gutter) * -1);padding:0 var(--gutter) 6px;scrollbar-width:none}
   .vo-list::-webkit-scrollbar{display:none}
   .vo-tab{flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border:0;border-radius:2px;box-shadow:inset 0 0 0 1px var(--line);opacity:1}
@@ -263,6 +281,54 @@
   .vo-quote figcaption[data-plain]{grid-template-columns:minmax(0,1fr)}
   .vo-links{grid-column:1/-1;justify-content:flex-start}
 }
+
+/* The held stage. The window beside the words, and the bar that says whose site it is. */
+.vo-winbar{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--mute);padding:0 2px}
+.vo-live{display:inline-flex;align-items:center;gap:8px;color:var(--fg)}
+.vo-live i{width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.vo-winhost{padding:7px 14px;box-shadow:inset 0 0 0 1px var(--line);color:var(--fg);text-transform:none;letter-spacing:.04em}
+.vo-frame{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.vo-shotbox{position:absolute;inset:0}
+.vo-shotbox[data-plain]{display:grid;place-items:center;background:var(--ink);color:var(--paper);padding:8%}
+.vo-shotbox[data-plain] b{font-size:min(5vw,9svh);text-align:center;text-wrap:balance}
+@media (min-width:900px) and (min-height:560px) and (prefers-reduced-motion:no-preference){
+  .scrub:not(.reveal-fallback) .vo-sec:has(.vo:not([data-one],[data-flow])){padding-bottom:var(--sheet)}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]){height:calc(100svh + var(--turns) * 58svh)}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-stage{position:sticky;top:0;height:100svh;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:auto minmax(0,1fr) auto;align-items:stretch;gap:clamp(12px,2.4svh,26px) clamp(30px,4.4vw,76px);padding-block:calc(var(--mast-h) + 14px) clamp(14px,2.2svh,26px)}
+  .scrub:not(.reveal-fallback) .vo[data-bare]:not([data-one],[data-flow]) .vo-stage{grid-template-columns:minmax(0,1fr)}
+  /* The mark and the count. */
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-head{grid-area:1/1/2/-1;display:flex;justify-content:space-between;align-items:flex-end;margin:0;padding-bottom:clamp(8px,1.4svh,14px);border-bottom:1px solid var(--line)}
+  .vo-mark{font-size:min(11vw,19svh);line-height:.62;height:.36em;color:var(--gold)}
+  .vo-num{display:flex;align-items:flex-end;gap:.9em;color:var(--mute)}
+  .vo-odo{font-size:min(4.6vw,8.4svh);color:var(--fg)}
+  .vo-num .mono{padding-bottom:.4em}
+  /* The words. They wait in grey and take their ink as the scroll passes; --o is how present a client is. */
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-quotes{grid-area:2/1;min-height:0}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-quote{grid-template-rows:minmax(0,1fr) auto;align-content:stretch;gap:clamp(12px,2svh,24px);min-height:0;visibility:hidden;opacity:var(--o,0);transform:translateY(calc((1 - var(--o,0)) * var(--d,1) * 34px))}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-quote[data-on]{visibility:visible}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-quote blockquote{align-self:start;align-content:start;font-size:min(4.3vw,8.2svh);line-height:1.08;letter-spacing:-.022em}
+  .scrub:not(.reveal-fallback) .vo[data-bare]:not([data-one],[data-flow]) .vo-quote blockquote{max-width:34em}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-quote[data-len="m"] blockquote{font-size:min(3.15vw,6.1svh);line-height:1.12}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-quote[data-len="l"] blockquote{font-size:min(2.45vw,4.7svh);line-height:1.17;letter-spacing:-.018em}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-quote[data-len="xl"] blockquote{font-size:min(1.9vw,3.6svh);line-height:1.22;letter-spacing:-.014em}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-quote blockquote::before{content:none}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-w{animation:none;transition:color .5s ease}
+  .scrub:not(.reveal-fallback) .vo[data-live] .vo-w:not(.is-lit){color:color-mix(in srgb,var(--fg) 17%,transparent)}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-quote figcaption{animation:none;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-shot{display:none}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-who b{font-size:min(3vw,5.4svh)}
+  /* Their site, in the largest 16:10 window that fits. */
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow],[data-bare]) .vo-shots{grid-area:2/2;display:grid;justify-items:end;align-items:end;min-height:0;container-type:size}
+  .vo-win{display:grid;gap:10px;width:min(100cqw,calc((100cqh - 42px) * 1.6))}
+  /* A bar per client along the bottom; the one on stage fills as it is read. */
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-list{grid-area:3/1/4/-1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0 clamp(8px,1vw,18px);border-top:0}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-tab{grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:12px 0 0;border-bottom:0}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-tab::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-bar{top:0;bottom:auto;transform:scaleX(var(--s,0))}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-tab-name{font-size:clamp(1.1rem,1.5vw,1.7rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .scrub:not(.reveal-fallback) .vo:not([data-one],[data-flow]) .vo-tab-host{grid-column:2;max-width:100%}
+}
+
 /* One client's words on their own: a case study, or beside the contact form. */
 .vq{margin:0;display:grid;gap:16px}
 .vq blockquote{font-size:clamp(1.45rem,2.1vw,2.2rem);line-height:1.12}
