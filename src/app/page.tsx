@@ -3,7 +3,7 @@ import { Creed } from "@/components/home/Creed";
 import { Hero } from "@/components/home/Hero";
 import { Statement } from "@/components/home/Statement";
 import { WorkReel } from "@/components/home/WorkReel";
-import { ServiceRows } from "@/components/ServiceRows";
+import { ServiceGallery } from "@/components/home/ServiceGallery";
 import { Pitch } from "@/components/Pitch";
 import { PlanCards } from "@/components/PlanCards";
 import { Process } from "@/components/Process";
@@ -33,6 +33,8 @@ export default async function Home() {
   const uses = new Map<string, number>();
   for (const p of PROJECTS) for (const t of p.tools) uses.set(t, (uses.get(t) ?? 0) + 1);
   const stack = [...uses].map(([label, n]) => ({ label, uses: n })).sort((a, b) => b.uses - a.uses);
+  // Dealt into three lines, so each line has its share of the tools used most.
+  const rows = [0, 1, 2].map((r) => stack.filter((_, i) => i % 3 === r));
 
   return (
     <>
@@ -64,25 +66,7 @@ export default async function Home() {
 
         <Creed />
 
-        <section className="sec sv" id="services" data-tone="light" aria-labelledby="sv-title">
-          <header className="sec-head">
-            <p className="mono kick">
-              <b>(02) Services</b>
-              <span>Websites · Software · SaaS · AI</span>
-            </p>
-            <h2 className="sec-title dx" id="sv-title" data-reveal="up">
-              What I do<i className="dot">.</i>
-            </h2>
-            <a className="btn" href="/services" data-reveal="up">
-              <span className="roll">
-                <span>All services</span>
-                <span aria-hidden="true">All services</span>
-              </span>
-              <i aria-hidden="true">→</i>
-            </a>
-          </header>
-          <ServiceRows />
-        </section>
+        <ServiceGallery />
 
         <Process kick="(03) Process" />
 
@@ -99,7 +83,7 @@ export default async function Home() {
               <span>Fixed prices, in US dollars</span>
             </p>
             <h2 className="sec-title dx" id="pl-title" data-reveal="up">
-              Two plans<i className="dot">.</i> The rest is quoted<i className="dot">.</i>
+              Two plans<i className="dot">.</i> The rest is <span className="mk">quoted<i className="dot">.</i></span>
             </h2>
             <a className="btn" href="/pricing" data-reveal="up">
               <span className="roll">
@@ -109,7 +93,7 @@ export default async function Home() {
               <i aria-hidden="true">→</i>
             </a>
           </header>
-          <PlanCards />
+          <PlanCards full />
         </section>
 
         <section className="sec" id="stack" data-tone="dark" aria-labelledby="stk-title">
@@ -122,13 +106,27 @@ export default async function Home() {
               The <span className="mk">stack<i className="dot">.</i></span>
             </h2>
           </header>
-          <ul className="stk" data-reveal="up">
+          <div className="wall" aria-hidden="true">
+            {rows.map((row, r) => (
+              <div className="wall-row" key={r}>
+                {[0, 1].map((k) => (
+                  <span key={k}>
+                    {row.map((t, i) => (
+                      <b key={t.label} className={(i + r) % 2 ? "dx is-line" : "dx"}>
+                        {t.label}
+                        <sup>{String(t.uses).padStart(2, "0")}</sup>
+                        <i />
+                      </b>
+                    ))}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+          <ul className="sr-only">
             {stack.map((t) => (
               <li key={t.label}>
-                <b className="dx">{t.label}</b>
-                <span className="mono">
-                  {t.uses} {t.uses === 1 ? "project" : "projects"}
-                </span>
+                {t.label}, {t.uses} {t.uses === 1 ? "project" : "projects"}
               </li>
             ))}
           </ul>
@@ -141,7 +139,7 @@ export default async function Home() {
               <span>Writing on making LLMs reliable</span>
             </p>
             <h2 className="sec-title dx" id="nt-title" data-reveal="up">
-              Field notes<i className="dot">.</i>
+              Field <span className="mk">notes<i className="dot">.</i></span>
             </h2>
             <a className="btn" href="/blog" data-reveal="up">
               <span className="roll">

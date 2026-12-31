@@ -30,8 +30,11 @@ export function Pitch({ from = "pitch", lead }: { from?: string; lead?: string }
         </span>
         <span className="w">
           <span className="wi" style={{ "--i": 4 } as React.CSSProperties}>
-            the {NEXT[n] ?? "next"}
-            <i className="dot">.</i>
+            the{" "}
+            <span className="mk">
+              {NEXT[n] ?? "next"}
+              <i className="dot">.</i>
+            </span>
           </span>
         </span>
       </h2>

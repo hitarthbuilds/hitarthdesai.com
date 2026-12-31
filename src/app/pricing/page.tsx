@@ -27,7 +27,7 @@ const amount = (key: string) => Number((PLANS.find((p) => p.key === key)?.price 
 export default function PricingPage() {
   return (
     <main id="main" className="pg pg-pricing" data-tone="hi">
-      <header className="pg-hero pr-hero">
+      <header className="pg-hero pr-hero" data-tone="dark">
         <p className="mono kick pg-kick">
           <b>(03) Plans</b>
           <span>Fixed prices, in US dollars</span>
@@ -46,7 +46,10 @@ export default function PricingPage() {
           <span data-reveal="words" style={{ "--delay": "140ms" } as React.CSSProperties}>
             <span className="w">
               <span className="wi pr-it" style={{ "--i": 2 } as React.CSSProperties}>
-                The rest is quoted<i className="dot">.</i>
+                The rest is{" "}
+                <span className="mk">
+                  quoted<i className="dot">.</i>
+                </span>
               </span>
             </span>
           </span>

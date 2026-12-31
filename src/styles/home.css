@@ -100,14 +100,100 @@
 }
 @keyframes reel-in{from{opacity:0;transform:translateY(18px)}}
 
-/* The stack: every tool named in a case study, set as a plain index in columns. */
-.stk{list-style:none;margin:0;padding:0;columns:4;column-gap:var(--gutter);border-top:1px solid var(--line)}
-.stk li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:13px 0 12px;border-bottom:1px solid var(--line);break-inside:avoid}
-.stk b{font-size:clamp(1.3rem,1.7vw,1.7rem);font-weight:500;line-height:1.1;letter-spacing:-.01em}
-.stk span{color:var(--mute);white-space:nowrap}
-@media (max-width:1100px){.stk{columns:3}}
-@media (max-width:760px){.stk{columns:2}}
-@media (max-width:560px){.stk{column-gap:18px}.stk span{display:none}.stk b{font-size:1.02rem}.stk li{padding:11px 0 10px}}
+/* Services: a gallery that travels sideways (ServiceGallery.tsx). Three forms: a row swiped by hand
+   (phones), a grid (a desktop with reduced motion or no scripts), and the held stage, where the
+   scroll carries the row across. Panels are columns between hairlines, not boxes. */
+.sg{overflow:clip}
+.sg-stage{display:grid;gap:clamp(22px,3vw,46px)}
+.sg-head{margin-bottom:0}
+.sg-aside{display:flex;align-items:flex-end;gap:clamp(16px,2.4vw,40px)}
+.sg-num,.sg-foot{display:none}
+.sg-view{margin:0 calc(var(--rail) * -1) 0 calc(var(--edge) * -1);padding:0 var(--rail) 4px var(--edge);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:var(--edge);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sg-view::-webkit-scrollbar{display:none}
+.sg-track{list-style:none;margin:0;padding:0;display:flex;width:max-content}
+.sg-card{flex:none;width:min(78vw,400px);scroll-snap-align:start;border-left:1px solid var(--line)}
+.sg-card:last-child{border-right:1px solid var(--line)}
+.sg-card a{display:grid;align-content:start;gap:clamp(9px,1.5svh,16px);height:100%;padding:0 clamp(14px,1.5vw,26px) 2px;text-decoration:none;color:var(--fg)}
+.sg-pic{position:relative;display:block;aspect-ratio:4/5;overflow:hidden;background:var(--ink-3)}
+.sg-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:translateX(calc(var(--k,0) * -7%)) scale(1.16);transition:scale 1s var(--ease-out)}
+.sg-top{display:flex;justify-content:space-between;gap:12px;color:var(--mute);padding-top:2px}
+.sg-top b{font-weight:500;color:var(--brass)}
+.sg-name,.sg-end{font-size:clamp(2.2rem,3.3vw,3.8rem);line-height:.9;transition:transform .6s var(--ease-out)}
+.sg-line{font-size:clamp(1.25rem,1.6vw,1.75rem)!important;line-height:1.1;letter-spacing:-.02em;color:var(--fg-2);text-wrap:balance}
+.sg-body{font-size:clamp(.94rem,1vw,1.04rem);line-height:1.5;color:var(--fg-2);text-wrap:pretty;max-width:26em}
+.sg-points{display:grid;border-top:1px solid var(--line)}
+.sg-points span{display:flex;align-items:center;gap:.8em;padding:9px 0;border-bottom:1px solid var(--line);font-size:.9rem;line-height:1.3}
+.sg-points span:last-child{border-bottom:0}
+.sg-points span::before{content:"";flex:none;width:14px;height:1px;background:var(--brass)}
+.sg-card--end a{align-content:end;min-height:100%;padding-bottom:10px}
+.sg-go{display:inline-flex;align-items:center;gap:14px;min-height:44px;color:var(--fg)}
+.sg-go i{font-style:normal;font-size:1.3em;letter-spacing:0;color:var(--gold);transition:transform .5s var(--ease-out)}
+@media (hover:hover){
+  .sg-card a:hover .sg-pic img{scale:1.06}
+  .sg-card a:hover :is(.sg-name,.sg-end){transform:translateX(8px)}
+  .sg-card a:hover .sg-go i{transform:translateX(6px)}
+}
+@media (min-width:900px){
+  .sg-view{overflow:visible;margin:0;padding:0;scroll-snap-type:none}
+  .sg-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:auto;gap:clamp(34px,4vw,64px) 0}
+  .sg-card{width:auto}
+  .sg-card:nth-child(3n){border-right:1px solid var(--line)}
+}
+@media (min-width:900px) and (min-height:560px) and (prefers-reduced-motion:no-preference){
+  .scrub:not(.reveal-fallback) .sg{padding-block:0}
+  .scrub:not(.reveal-fallback) .sg-pin{height:calc(100svh + var(--n) * 44svh)}
+  /* A panel is as wide as the window allows and, in an upright window, grows with its height; the
+     row is never taller than a panel can fill without stretching its picture. */
+  .scrub:not(.reveal-fallback) .sg-stage{--cw:clamp(300px,max(27vw,34svh),520px);position:sticky;top:0;height:100svh;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(12px,2.2svh,26px);padding-block:calc(var(--mast-h) + 14px) clamp(12px,2svh,22px)}
+  .scrub:not(.reveal-fallback) .sg-head .sec-title{font-size:min(6.2vw,11svh)}
+  .scrub:not(.reveal-fallback) .sg-num{display:flex;align-items:flex-end;gap:.8em;margin:0;color:var(--mute)}
+  .sg-odo{font-size:min(4.6vw,8.4svh);color:var(--fg)}
+  .sg-num .mono{padding-bottom:.4em}
+  /* The row leaves through a soft edge on either side instead of being cut by the window. */
+  .scrub:not(.reveal-fallback) .sg-view{container:sgview/size;overflow:clip;min-height:0;height:min(100%,calc(var(--cw) * 1.95));align-self:center;margin:0 calc(var(--rail) * -1) 0 calc(var(--edge) * -1);padding:0 var(--rail) 0 var(--edge);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--edge),#000 calc(100% - var(--rail)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--edge),#000 calc(100% - var(--rail)),transparent 100%)}
+  .scrub:not(.reveal-fallback) .sg-track{display:flex;width:max-content;height:100%;gap:0;will-change:transform}
+  .scrub:not(.reveal-fallback) .sg-card{width:var(--cw);border-right:0}
+  .scrub:not(.reveal-fallback) .sg-card:last-child{border-right:1px solid var(--line)}
+  .scrub:not(.reveal-fallback) .sg-card:not(.sg-card--end) a{grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;align-content:stretch}
+  .scrub:not(.reveal-fallback) .sg-pic{aspect-ratio:auto;min-height:0}
+  .scrub:not(.reveal-fallback) .sg-foot{display:flex;align-items:center;gap:18px;margin:0;color:var(--mute)}
+  .sg-bar{position:relative;flex:1;height:1px;background:var(--line)}
+  .sg-bar i{position:absolute;inset:-1px 0 0;background:var(--brass);transform:scaleX(var(--p,0));transform-origin:left}
+  /* A short window keeps the picture and the name and lets the list go. */
+  @container sgview (max-height:470px){.sg-points{display:none}}
+}
+
+/* The stack: every tool named in a case study, as three lines of type that cross the screen in
+   opposite directions with the scroll (or drift on their own where scroll timelines are missing).
+   Every other name is in outline. With reduced motion the lines wrap into a plain cloud. The small
+   figure beside each name is how many case studies name it. */
+.wall{display:grid;gap:clamp(4px,.8vw,12px);margin:0 calc(var(--rail) * -1) 0 calc(var(--edge) * -1);overflow:clip;padding-block:4px}
+.wall-row{display:flex;width:max-content;will-change:transform}
+.wall-row>span{display:flex;align-items:center;flex:none}
+.wall b{display:inline-flex;align-items:flex-start;font-size:clamp(2.6rem,7.2vw,8rem);line-height:.96;white-space:nowrap;padding-left:.2em}
+.wall b.is-line{color:transparent;-webkit-text-stroke:1.3px color-mix(in srgb,var(--fg) 84%,transparent)}
+.wall b sup{font:500 .62rem/1 var(--sans);letter-spacing:.14em;color:var(--brass);-webkit-text-stroke:0;margin:.9em 0 0 .5em}
+.wall b>i{flex:none;align-self:center;width:.1em;height:.1em;margin-left:.3em;background:var(--gold)}
+@media (prefers-reduced-motion:no-preference){
+  .wall-row{animation:wall-drift 70s linear infinite}
+  .wall-row:nth-child(even){animation-direction:reverse}
+  @supports (animation-timeline:view()){
+    .scrub:not(.reveal-fallback) .wall{view-timeline:--wall block}
+    .scrub:not(.reveal-fallback) .wall-row{animation:wall-a linear both;animation-timeline:--wall;animation-range:entry 0% exit 100%}
+    .scrub:not(.reveal-fallback) .wall-row:nth-child(even){animation-name:wall-b;animation-direction:normal}
+  }
+}
+@keyframes wall-drift{to{transform:translateX(-50%)}}
+@keyframes wall-a{from{transform:translateX(-3%)}to{transform:translateX(-36%)}}
+@keyframes wall-b{from{transform:translateX(-38%)}to{transform:translateX(-5%)}}
+@media (prefers-reduced-motion:reduce){
+  .wall{margin:0;gap:0}
+  .wall-row{display:contents}
+  .wall-row>span{display:contents}
+  .wall-row>span+span{display:none}
+  .wall{display:flex;flex-wrap:wrap;gap:.1em .2em}
+  .wall b{font-size:clamp(1.6rem,3.4vw,3.2rem);padding-left:0}
+}
 
 /* The line of type before the creed: it travels sideways with the scroll (or drifts on its own
    where scroll timelines are missing), every other phrase in outline. */

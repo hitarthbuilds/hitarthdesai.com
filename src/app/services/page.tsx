@@ -22,7 +22,7 @@ const GROUNDS = ["dark", "light", "hi", "night", "light", "dark"] as const;
 export default function ServicesPage() {
   return (
     <main id="main" className="pg pg-services" data-tone="light">
-      <header className="pg-hero">
+      <header className="pg-hero sv-hero" data-tone="dark">
         <p className="mono kick pg-kick">
           <b>(01) Services</b>
           <span>Remote · worldwide</span>
@@ -34,10 +34,15 @@ export default function ServicesPage() {
           <p className="pg-lede">
             Websites, software, SaaS products and AI systems, built from scratch, and a second opinion when you need one. <span className="mk">One engineer</span>, from the first sketch to production.
           </p>
-          <nav className="pg-jump mono" aria-label="Services on this page">
+          <nav className="pg-strip" aria-label="Services on this page">
             {SERVICES.map((s, i) => (
-              <a key={s.key} href={`#${s.key}`}>
-                <span>{pad(i + 1)}</span> {s.name}
+              <a key={s.key} href={`#${s.key}`} data-reveal="up" style={{ "--delay": `${i * 70}ms` } as React.CSSProperties}>
+                <span className="pg-strip-pic">
+                  <img src={s.image} alt="" width={1280} height={1600} decoding="async" />
+                </span>
+                <span className="mono">
+                  <b>{pad(i + 1)}</b> {s.name}
+                </span>
               </a>
             ))}
           </nav>
@@ -55,8 +60,11 @@ export default function ServicesPage() {
                 <h2 className="sx-name dx" id={`sx-${s.key}`}>
                   {s.name}
                 </h2>
-                <p className="sx-line dx">{s.line}</p>
+                <p className="sx-line it">{s.line}</p>
               </div>
+              <span className="sx-ghost dx" aria-hidden="true">
+                {pad(i + 1)}
+              </span>
               <div className="sx-more">
                 <div className="sx-say">
                   <p className="sx-text">{s.body}</p>
@@ -75,7 +83,7 @@ export default function ServicesPage() {
                 </ul>
               </div>
             </div>
-            <figure className="sx-fig">
+            <figure className="sx-fig plate">
               <img src={s.image} alt={s.alt} width={1280} height={1600} loading={i === 0 ? "eager" : "lazy"} decoding="async" />
             </figure>
           </section>
@@ -91,7 +99,7 @@ export default function ServicesPage() {
             <span>Fixed prices, in US dollars</span>
           </p>
           <h2 className="sec-title dx" id="svp-title" data-reveal="up">
-            Two plans<i className="dot">.</i> The rest is quoted<i className="dot">.</i>
+            Two plans<i className="dot">.</i> The rest is <span className="mk">quoted<i className="dot">.</i></span>
           </h2>
           <a className="btn" href="/pricing" data-reveal="up">
             <span className="roll">

@@ -19,20 +19,27 @@ export function Process({ kick = "Process", tone = "hi", from = "process" }: { k
           <span>From brief to live</span>
         </p>
         <h2 className="sec-title dx" id="how-title" data-reveal="up">
-          Four steps<i className="dot">.</i> One engineer<i className="dot">.</i>
+          Four steps<i className="dot">.</i> One{" "}
+          <em className="it">
+            engineer<i className="dot">.</i>
+          </em>
         </h2>
       </header>
       <div className="how">
-        <figure className="how-fig" data-reveal="clip">
-          <picture>
-            <source media="(max-width: 899px)" srcSet="/media/hero-stair-s.webp" />
-            <img src="/media/hero-stair.webp" alt="Hitarth Desai walking down a concrete staircase in a white shirt, one hand on the rail." width={1536} height={1920} loading="lazy" decoding="async" />
-          </picture>
+        <figure className="how-fig plate">
+          <span className="how-pic" data-reveal="clip">
+            <picture>
+              <source media="(max-width: 899px)" srcSet="/media/hero-stair-s.webp" />
+              <img src="/media/hero-stair.webp" alt="Hitarth Desai walking down a concrete staircase in a white shirt, one hand on the rail." width={1536} height={1920} loading="lazy" decoding="async" />
+            </picture>
+          </span>
         </figure>
-        <ol className="how-steps">
+        <ol className="how-steps" data-lit-list="">
           {STEPS.map((step, i) => (
-            <li key={step.n} data-reveal="up" style={{ "--delay": `${i * 80}ms` } as React.CSSProperties}>
-              <span className="how-n">{step.n}</span>
+            <li key={step.n} data-lit-item="" data-reveal="up" style={{ "--delay": `${i * 80}ms` } as React.CSSProperties}>
+              <span className="how-n" aria-hidden="true">
+                {step.n}
+              </span>
               <h3 className="dx">
                 {step.name}
                 <i className="dot">.</i>

@@ -6,13 +6,14 @@ import { useEffect, useRef } from "react";
  * Gives a chapter a little depth: its photograph and its headline shift a few pixels against each
  * other as a mouse moves over it (--mx, --my, each from -1 to 1), and the photograph closes in
  * slightly as the chapter scrolls away (--sy, 0 to 1). Fine pointers only for the first; neither
- * runs under reduced motion. The styles that read the three values are in top.css.
+ * runs under reduced motion. The styles that read the three values are in top.css. Used by the
+ * cover and the creed.
  */
 export function Depth() {
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const host = ref.current?.closest<HTMLElement>(".ch");
+    const host = ref.current?.closest<HTMLElement>(".ch,.cv");
     if (!host || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const fine = matchMedia("(hover:hover) and (pointer:fine)").matches;
     let tx = 0,

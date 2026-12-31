@@ -54,7 +54,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export default function AboutPage() {
   return (
     <main id="main" className="pg pg-about" data-tone="light">
-      <header className="ab-hero">
+      <header className="ab-hero" data-tone="dark">
         <div className="ab-copy">
           <p className="mono kick pg-kick">
             <b>(04) About</b>
@@ -85,7 +85,7 @@ export default function AboutPage() {
             </div>
           </div>
         </div>
-        <figure className="ab-portrait">
+        <figure className="ab-portrait plate">
           <img src="/media/portraits/stairwell.webp" alt="Hitarth on a concrete staircase in a white shirt, one hand on the rail." width={1024} height={1280} decoding="async" />
           <figcaption className="mono">
             <span>Hitarth Desai</span>

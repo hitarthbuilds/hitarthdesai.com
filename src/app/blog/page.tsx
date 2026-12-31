@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { SubHeader } from "@/components/SubHeader";
-import { Words } from "@/components/Words";
 import { PROFILE } from "@/content/profile";
 import { NoteCards, type Note } from "@/components/NoteCards";
 import { NoteBrowser, type BrowseNote } from "@/components/NoteBrowser";
@@ -43,8 +42,17 @@ export default function BlogIndex() {
       <SubHeader back={{ href: "/", label: "Home" }} />
       <main id="main" className="blog-main">
         <section className="blog-intro" aria-labelledby="blog-title">
-          <h1 id="blog-title" data-reveal="words">
-            <Words text="Field notes" tail={<span className="dot">.</span>} />
+          <h1 id="blog-title" className="dx" data-reveal="words">
+            <span className="w">
+              <span className="wi">Field</span>
+            </span>{" "}
+            <span className="w">
+              <span className="wi" style={{ "--i": 1 } as React.CSSProperties}>
+                <span className="mk">
+                  notes<span className="dot">.</span>
+                </span>
+              </span>
+            </span>
           </h1>
           <p data-reveal="up" style={{ "--delay": "200ms" } as React.CSSProperties}>Making LLMs reliable in production: structured outputs, pipeline infrastructure, and the unglamorous layer in between.</p>
         </section>

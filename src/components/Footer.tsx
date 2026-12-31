@@ -36,7 +36,7 @@ export function Footer() {
           <span>Remote · worldwide</span>
         </p>
         <h2 id="ft-heading" className="ft-title dx" data-reveal="up">
-          Let’s build something that lasts<i className="dot">.</i>
+          Let’s build something that <span className="mk">lasts<i className="dot">.</i></span>
         </h2>
         <div className="ft-cta" data-reveal="up">
           <a className="btn btn--hi" href="/contact" data-track="contact_click" data-track-method="form">

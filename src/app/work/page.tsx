@@ -48,7 +48,10 @@ export default function WorkPage() {
           <span className="wk-line wk-line--it" data-reveal="words" style={{ "--delay": "160ms" } as React.CSSProperties}>
             <span className="w">
               <span className="wi" style={{ "--i": 2 } as React.CSSProperties}>
-                All live<i className="dot">.</i>
+                All{" "}
+                <span className="mk">
+                  live<i className="dot">.</i>
+                </span>
               </span>
             </span>
           </span>
@@ -71,7 +74,7 @@ export default function WorkPage() {
             <span>Every live site, with its case study</span>
           </p>
           <h2 className="sec-title dx" id="ix-title" data-reveal="up">
-            All {word(n).toLowerCase()}<i className="dot">.</i>
+            All <span className="mk">{word(n).toLowerCase()}<i className="dot">.</i></span>
           </h2>
         </header>
         <ProjectIndex />

@@ -89,7 +89,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           </aside>
           <section className="case-notes" aria-labelledby="inside-build">
             <h2 id="inside-build" data-reveal="words">
-              <Words text="Inside the build" />
+              <Words text="Inside the" />{" "}
+              <span className="w">
+                <span className="wi" style={{ "--i": 2 } as React.CSSProperties}>
+                  <em className="it">build.</em>
+                </span>
+              </span>
             </h2>
             <ol>
               {project.notes.map((n, k) => (

@@ -1,100 +1,114 @@
+import { FitLine } from "@/components/FitLine";
 import { Depth } from "./Depth";
 
-const LINES = [
-  { text: "I don’t chase" },
-  { text: "trends", stop: true },
-  { text: "I build", inset: true },
-  { text: "legacies", stop: true },
-];
-
-const STRIP = [
+/** The three things on offer, as the index beside the portrait. */
+const INDEX = [
   { n: "01", name: "Websites", line: "Designed to convert. Built to be remembered.", href: "/services#websites" },
   { n: "02", name: "AI systems", line: "Automate. Decide. Scale — intelligently.", href: "/services#ai-systems" },
   { n: "03", name: "SaaS products", line: "From idea to product. Engineered for growth.", href: "/services#saas" },
 ];
 
 /**
- * The opening screen: the headline in heavy capitals with red full stops, a quoted line in the
- * serif, a short paragraph and the two ways on; the staircase photograph stands the full height of
- * the right side and fades into the paper. Under it, a black strip names three of the services,
- * and a thin bar closes the screen. Each headline line rises out of its own mask once the page is
- * ready; nothing moves after that.
+ * The cover. The name runs the full width of the page like a masthead; under it the portrait stands
+ * in a mounted plate at the centre, with the statement and the way in on its left and an index of
+ * what is on offer on its right. On the way in the name climbs letter by letter and the plate is
+ * drawn open along a slanted edge; as the cover scrolls away the two words of the name part and the
+ * portrait closes in (Depth.tsx). On a phone the same pieces are stacked, the name on two lines.
  */
 export function Hero() {
   return (
-    <section className="ch hero" id="home" data-tone="light" aria-labelledby="hero-title">
-      <div className="ch-body">
-        <div className="ch-main">
-          <p className="ch-meta mono">
-            <i className="ch-dash" aria-hidden="true" />
-            <b>Hitarth Desai — AI systems engineer</b>
-            <span>Est. MMXXIV — By design, not by chance</span>
-          </p>
-          <h1 className="ch-title dx" id="hero-title">
-            <span className="sr-only">Hitarth Desai, AI systems engineer. I don’t chase trends. I build legacies.</span>
-            {LINES.map((l, i) => (
-              <span key={l.text} className={`ch-line${l.inset ? " ch-line--in" : ""}`} aria-hidden="true">
-                <span style={{ "--i": i } as React.CSSProperties}>
-                  {l.text}
-                  {l.stop && <i className="dot">.</i>}
+    <section className="cv hero" id="home" data-tone="dark" aria-labelledby="hero-title">
+      <p className="cv-meta mono">
+        <b>Hitarth Desai — AI systems engineer</b>
+        <span>Est. MMXXIV — By design, not by chance</span>
+      </p>
+      <div className="cv-name" aria-hidden="true">
+        <FitLine text="Hitarth Desai" className="cv-name-1" />
+        <FitLine text="Hitarth" className="cv-name-2" />
+        <FitLine text="Desai" className="cv-name-2" />
+      </div>
+      <div className="cv-body">
+        <div className="cv-grid">
+          <div className="cv-left">
+            <p className="cv-tag mono">
+              <i className="cv-dash" aria-hidden="true" />
+              Websites / AI systems / SaaS
+            </p>
+            <div className="cv-say">
+              <h1 className="cv-title dx" id="hero-title">
+                <span className="sr-only">Hitarth Desai, AI systems engineer. I don’t chase trends. I build legacies.</span>
+                <span className="cv-l" aria-hidden="true">
+                  <span style={{ "--i": 0 } as React.CSSProperties}>I don’t chase</span>
                 </span>
-              </span>
-            ))}
-          </h1>
-          <div className="ch-say">
-            <p className="ch-quote serif">“We build websites, AI systems &amp; SaaS — designed to outlast the noise.”</p>
-            <p className="ch-lede">Premium websites. Intelligent AI systems. Scalable SaaS products. Built for founders who think long-term — and refuse to look ordinary.</p>
-            <div className="ch-cta">
-              <a className="btn btn--hi" href="/work" data-pt-label="Work">
-                <span className="roll">
-                  <span>Explore the work</span>
-                  <span aria-hidden="true">Explore the work</span>
+                <span className="cv-l" aria-hidden="true">
+                  <span style={{ "--i": 1 } as React.CSSProperties}>
+                    trends<i className="dot">.</i> I build
+                  </span>
                 </span>
-                <i aria-hidden="true">→</i>
-              </a>
-              <a className="lnk" href="/services" data-pt-label="Services">
-                View selected systems <i aria-hidden="true">↗</i>
-              </a>
+                <span className="cv-l cv-l--it" aria-hidden="true">
+                  <span style={{ "--i": 2 } as React.CSSProperties}>
+                    <em className="it">
+                      legacies<i className="dot">.</i>
+                    </em>
+                  </span>
+                </span>
+              </h1>
+              <p className="cv-lede">Premium websites. Intelligent AI systems. Scalable SaaS products. Built for founders who think long-term — and refuse to look ordinary.</p>
+              <div className="cv-cta">
+                <a className="btn btn--hi" href="/work" data-pt-label="Work">
+                  <span className="roll">
+                    <span>Explore the work</span>
+                    <span aria-hidden="true">Explore the work</span>
+                  </span>
+                  <i aria-hidden="true">→</i>
+                </a>
+                <a className="lnk" href="/contact?from=hero" data-track="contact_click" data-track-method="form" data-pt-label="Contact">
+                  Start a project <i aria-hidden="true">↗</i>
+                </a>
+              </div>
             </div>
           </div>
-          <p className="ch-foot mono">
-            <b>
-              01 <i className="ch-dash" aria-hidden="true" />
-            </b>
-            <span>Websites / AI systems / SaaS</span>
-          </p>
+          <figure className="cv-plate plate">
+            <span className="cv-pic">
+              <picture>
+                <source media="(max-width: 899px)" srcSet="/media/hero-suit-s.webp" />
+                <img className="hero-photo" src="/media/hero-suit.webp" alt="Hitarth Desai in a navy suit and open-collared white shirt, fastening his jacket beside a tall window over a city at dusk." width={1152} height={2048} fetchPriority="high" decoding="async" />
+              </picture>
+            </span>
+            <figcaption className="mono">
+              <span>
+                <b>Pl. 01</b> Founder &amp; builder
+              </span>
+              <span>MMXXVI</span>
+            </figcaption>
+          </figure>
+          <div className="cv-right">
+            <p className="cv-tag mono">
+              Based in India — working worldwide
+              <i className="cv-dash" aria-hidden="true" />
+            </p>
+            <ol className="cv-index" aria-label="Services">
+              {INDEX.map((s) => (
+                <li key={s.n}>
+                  <a href={s.href} data-pt-label="Services">
+                    <span className="cv-index-n mono">{s.n}</span>
+                    <b className="dx">
+                      {s.name}
+                      <i className="dot">.</i>
+                    </b>
+                    <span className="cv-index-line">{s.line}</span>
+                    <i className="cv-index-go" aria-hidden="true">
+                      →
+                    </i>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
-        <figure className="ch-fig">
-          <picture>
-            <source media="(max-width: 899px)" srcSet="/media/hero-suit-s.webp" />
-            <img src="/media/hero-suit.webp" alt="Hitarth Desai in a navy suit and open-collared white shirt, fastening his jacket beside a tall window over a city at dusk." width={1152} height={2048} fetchPriority="high" decoding="async" />
-          </picture>
-        </figure>
-        <Depth />
-        <p className="ch-note mono" aria-hidden="true">
-          <b>01</b>
-          <span>Founder &amp; builder</span>
-          <span>Based in India — working worldwide</span>
-        </p>
-        <p className="ch-side mono" aria-hidden="true">
-          <span>Legacy is built, not born</span>
-        </p>
       </div>
-      <ol className="ch-strip" data-tone="dark" aria-label="Services">
-        {STRIP.map((s) => (
-          <li key={s.n}>
-            <a href={s.href} data-pt-label="Services">
-              <span className="ch-strip-n">{s.n}</span>
-              <b className="dx">
-                {s.name}
-                <i className="dot">.</i>
-              </b>
-              <span className="ch-strip-line">{s.line}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-      <p className="ch-bar mono">
+      <Depth />
+      <p className="cv-bar mono">
         <span>© MMXXVI — Hitarth Desai. All rights reserved</span>
         <i aria-hidden="true">· · ·</i>
         <a href="#statement">

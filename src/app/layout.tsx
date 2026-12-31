@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Geist, Geist_Mono, Newsreader } from "next/font/google";
+import { Archivo, Bodoni_Moda, Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { PROFILE } from "@/content/profile";
 import { IS_CANONICAL_HOST } from "@/lib/site";
 import { BootGuard } from "@/components/BootGuard";
@@ -14,10 +14,12 @@ import "@/styles/base.css";
 import "@/styles/motion.css";
 import "@/styles/shell.css";
 
-// Archivo, heavy and narrow, is the display face (headlines, names, prices); Newsreader sets the
-// quoted lines; Geist sets the reading text and the small spaced labels; Geist Mono is kept for code.
+// Archivo, heavy and narrow, is the display face (headlines, names, prices); Bodoni Moda, in italic,
+// sets the one word of a headline that is meant to be heard differently; Newsreader sets the quoted
+// lines; Geist sets the reading text and the small spaced labels; Geist Mono is kept for code.
 // The files in src/fonts feed the OG cards.
 const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-display", display: "swap" });
+const flair = Bodoni_Moda({ subsets: ["latin"], style: ["italic"], axes: ["opsz"], variable: "--font-flair", display: "swap" });
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
@@ -38,7 +40,7 @@ export const metadata: Metadata = {
   robots: IS_CANONICAL_HOST ? { index: true, follow: true } : { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#f4eee4", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#0b0a09", colorScheme: "light" };
 
 /**
  * Runs before first paint. Marks the page as scripted, turns on scroll-scrubbed motion unless reduced
@@ -52,7 +54,7 @@ const BOOT = `(function(d){d.classList.add("interactive");var r=false,s=false;tr
 /** The moving lines at the top of the footer: what is on offer, then the sites that are live. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${serif.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${flair.variable} ${sans.variable} ${serif.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
