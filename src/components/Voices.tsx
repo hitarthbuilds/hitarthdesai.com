@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
+import { warm } from "@/lib/warm";
 import type { Voice } from "@/lib/testimonials";
 import { scrollToTarget } from "@/components/Motion";
 import { clamp, onFrame, pinProgress, scrubbing, smooth } from "@/lib/ticker";
@@ -53,6 +54,11 @@ export function Voices({ items }: { items: Voice[] }) {
   const n = items.length;
   const flow = items.some((v) => v.quote.length > TOO_LONG);
   const bare = !items.some((v) => v.shot);
+
+  useEffect(() => {
+    const el = root.current;
+    if (el) return warm(el);
+  }, []);
 
   // Moves on by itself only while it can be seen, the scroll is not driving it, and never under
   // reduced motion (the bar has no animation there).

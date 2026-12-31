@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { SERVICES } from "@/content/services";
 import { clamp, onFrame, pinProgress, scrubbing } from "@/lib/ticker";
+import { warm } from "@/lib/warm";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ROOM = "(min-width:900px) and (min-height:560px) and (prefers-reduced-motion:no-preference)";
@@ -19,6 +20,8 @@ export function ServiceGallery() {
   const view = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLOListElement>(null);
   const n = SERVICES.length;
+
+  useEffect(() => warm(pin.current!), []);
 
   useEffect(() => {
     const el = pin.current!;

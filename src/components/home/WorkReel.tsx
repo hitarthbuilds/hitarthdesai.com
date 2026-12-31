@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { LIVE } from "@/content/live";
 import { scrollToTarget } from "@/components/Motion";
 import { clamp, onFrame, pinProgress, scrubbing, smooth } from "@/lib/ticker";
+import { warm } from "@/lib/warm";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** The share of each step that one project is simply held on screen before the next starts to come in. */
@@ -21,6 +22,8 @@ export function WorkReel() {
   const pin = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const n = LIVE.length;
+
+  useEffect(() => warm(pin.current!), []);
 
   useEffect(() => {
     const el = pin.current!;
