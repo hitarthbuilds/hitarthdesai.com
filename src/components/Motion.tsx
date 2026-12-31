@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePath } from "@/lib/path";
 import Lenis from "lenis";
 import { onFrame, setPre } from "@/lib/ticker";
 
@@ -18,12 +18,15 @@ declare global {
  * the screen while the page is scrolled hard, and the page progress line. All of it stands down when the visitor prefers reduced motion.
  */
 export function Motion() {
-  const pathname = usePathname();
+  const pathname = usePath();
 
   useEffect(() => {
     window.__hdReady = true;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const root = document.documentElement;
+    // On a slow connection the boot script gives up waiting and shows the plain page. If the visitor
+    // is still at the top when the app does arrive, the scroll-driven sections come back.
+    if (root.classList.contains("reveal-fallback") && scrollY < innerHeight * 0.5) root.classList.remove("reveal-fallback");
 
     // Reveals: mark elements once they enter the viewport. A clip reveal starts fully clipped, which
     // the observer counts as invisible, so those are watched through their parent instead.

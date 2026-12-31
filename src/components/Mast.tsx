@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePath } from "@/lib/path";
 import { Clock } from "./Clock";
 
 const LINKS = [
@@ -40,7 +40,7 @@ function Roll({ children }: { children: string }) {
  * staggers in.
  */
 export function Mast() {
-  const pathname = usePathname() ?? "/";
+  const pathname = usePath();
   const dialog = useRef<HTMLDialogElement>(null);
   const previousFocus = useRef<Element | null>(null);
   const [open, setOpen] = useState(false);

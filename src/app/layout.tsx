@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { PROFILE } from "@/content/profile";
 import { IS_CANONICAL_HOST } from "@/lib/site";
+import { BootGuard } from "@/components/BootGuard";
 import { Motion } from "@/components/Motion";
 import { Cursor } from "@/components/Cursor";
 import { Mast } from "@/components/Mast";
@@ -43,9 +44,10 @@ export const viewport: Viewport = { themeColor: "#f4eee4", colorScheme: "light" 
  * Runs before first paint. Marks the page as scripted, turns on scroll-scrubbed motion unless reduced
  * motion is preferred, decides whether the opening screen plays (home page, first visit of the
  * session), and starts the page covered by its curtain when it was reached through an in-site link.
- * If the app never hydrates, everything is shown.
+ * If the app never hydrates, everything is shown. The classes it adds are kept in window.__hdBoot,
+ * so BootGuard can put them back if React ever has to redraw the page from scratch.
  */
-const BOOT = `(function(d){d.classList.add("interactive");var r=false,s=false;try{r=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}if(!r)d.classList.add("scrub");try{s=!!sessionStorage.getItem("hd-intro");if(sessionStorage.getItem("hd-nav")){sessionStorage.removeItem("hd-nav");if(!r)d.classList.add("nav-in")}}catch(e){}if(r||s||location.pathname!=="/")d.classList.add("intro-skip");setTimeout(function(){if(!window.__hdReady)d.classList.add("intro-skip","intro-done","reveal-fallback");d.classList.remove("nav-in","nav-out")},4500)})(document.documentElement)`;
+const BOOT = `(function(d){d.classList.add("interactive");var r=false,s=false;try{r=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}if(!r)d.classList.add("scrub");try{s=!!sessionStorage.getItem("hd-intro");if(sessionStorage.getItem("hd-nav")){sessionStorage.removeItem("hd-nav");if(!r)d.classList.add("nav-in")}}catch(e){}if(r||s||location.pathname!=="/")d.classList.add("intro-skip");window.__hdBoot=["interactive","scrub","nav-in","intro-skip"].filter(function(c){return d.classList.contains(c)});setTimeout(function(){if(!window.__hdReady)d.classList.add("intro-skip","intro-done","reveal-fallback");d.classList.remove("nav-in","nav-out")},4500)})(document.documentElement)`;
 
 /** The moving lines at the top of the footer: what is on offer, then the sites that are live. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -55,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
       <body id="top">
+        <BootGuard />
         <SiteOnly>
           <Analytics />
           <Motion />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { usePath } from "@/lib/path";
 
 type Kind = "disc" | "strips" | "cols" | "split" | "iris" | "flood" | "sheet";
 type Route = { kind: Kind; label: string; n: string };
@@ -27,7 +27,7 @@ const routeOf = (path: string): Route => ROUTES.find((r) => r.test.test(path))?.
  * cache get plain navigation.
  */
 export function Transit() {
-  const pathname = usePathname() ?? "/";
+  const pathname = usePath();
   const ref = useRef<HTMLDivElement>(null);
   const here = routeOf(pathname);
 
@@ -121,7 +121,7 @@ export function Transit() {
   }, [pathname, here.kind, here.label, here.n]);
 
   return (
-    <div className="pt" ref={ref} data-kind={here.kind} popover="manual" aria-hidden="true">
+    <div className="pt" ref={ref} data-kind={here.kind} popover="manual" aria-hidden="true" suppressHydrationWarning>
       <div className="pt-fill" />
       <div className="pt-bars">
         {Array.from({ length: 8 }, (_, i) => (
@@ -129,8 +129,12 @@ export function Transit() {
         ))}
       </div>
       <p className="pt-label">
-        <span className="pt-n mono">{here.n}</span>
-        <span className="pt-name dx">{here.label}</span>
+        <span className="pt-n mono" suppressHydrationWarning>
+          {here.n}
+        </span>
+        <span className="pt-name dx" suppressHydrationWarning>
+          {here.label}
+        </span>
       </p>
     </div>
   );

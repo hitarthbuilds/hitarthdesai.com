@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePath } from "@/lib/path";
 import { PROFILE } from "@/content/profile";
 import { track, type EventParams } from "@/lib/analytics";
 
@@ -25,7 +25,7 @@ import { track, type EventParams } from "@/lib/analytics";
  * its parameters (data-track-file-name → file_name).
  */
 export function Tracking() {
-  const pathname = usePathname();
+  const pathname = usePath();
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
