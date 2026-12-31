@@ -105,6 +105,40 @@ const SCHEMA = [
   )`,
   `create table if not exists locks (name text primary key, until timestamptz not null)`,
   `create table if not exists login_failures (at timestamptz not null default now())`,
+  // What clients said about the work, posted from /admin/testimonials and shown on the site once published.
+  `create table if not exists testimonials (
+    id bigserial primary key,
+    quote text not null,
+    name text not null,
+    role text not null default '',
+    company text not null default '',
+    project text,
+    published boolean not null default false,
+    position int not null default 0,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+  )`,
+  // Income from anyone, not only an outreach lead: an enquiry from the site's form, or a client named
+  // by hand. `retainer` marks a monthly payment, which is what the income goal is really after.
+  `alter table payments alter column lead_id drop not null`,
+  `alter table payments add column if not exists enquiry_id bigint references enquiries (id) on delete set null`,
+  `alter table payments add column if not exists client text`,
+  `alter table payments add column if not exists retainer boolean not null default false`,
+  // How an enquiry ended: answered, then won (it has a payment) or lost. The advisor learns from these.
+  `alter table enquiries add column if not exists answered_at timestamptz`,
+  `alter table enquiries add column if not exists lost boolean not null default false`,
+  // The (at most two) passkeys that can sign in to the admin panel, and sign-in challenges waiting for an answer.
+  `create table if not exists passkeys (
+    id text primary key,
+    public_key text not null,
+    counter bigint not null default 0,
+    transports text[] not null default '{}',
+    name text not null default '',
+    synced boolean not null default false,
+    created_at timestamptz not null default now(),
+    used_at timestamptz
+  )`,
+  `create table if not exists auth_challenges (challenge text primary key, kind text not null, expires timestamptz not null)`,
 ];
 
 let ready: Promise<void> | null = null;

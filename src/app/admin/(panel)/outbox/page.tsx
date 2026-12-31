@@ -3,7 +3,7 @@ import { q } from "@/lib/engine/db";
 import { getSettings } from "@/lib/engine/settings";
 import { cancelEmail, retryEmail } from "../../actions";
 import { Submit } from "../../client";
-import { ago, when } from "../../ui";
+import { Avatar, ago, when } from "../../ui";
 
 export const metadata = { title: "Emails" };
 
@@ -45,13 +45,16 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <div className="adm-intro">
-        <h1>Emails</h1>
-        <p>Every email the engine has sent or is about to send, newest first.</p>
-      </div>
+      <header className="now-head">
+        <div>
+          <h1>Emails</h1>
+        </div>
+      </header>
       <div className="stack">
         {settings.paused && tab === "upcoming" && rows.length > 0 && (
-          <div className="notice notice-warn">Sending is off, so nothing here goes out until you turn it on from Home.</div>
+          <div className="notice notice-warn">
+            Sending is off. <Link href="/admin">Turn it on</Link>
+          </div>
         )}
         <div>
           <nav className="chips">
@@ -62,11 +65,10 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
               </Link>
             ))}
           </nav>
-          <p className="chip-note">{TABS[tab].note}</p>
         </div>
         <section className="card" style={{ padding: 0 }}>
           <div className="table-wrap">
-            <table>
+            <table className="tbl-stack">
               <thead>
                 <tr>
                   <th>To</th>
@@ -79,17 +81,24 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
                 {rows.map((row) => (
                   <tr key={row.id}>
                     <td>
-                      <Link href={`/admin/leads/${row.lead_id}`}>
-                        <strong>{row.company}</strong>
-                      </Link>
-                      <div className="small muted">{row.to_email}</div>
+                      <div className="co">
+                        <Avatar name={row.company} />
+                        <div>
+                          <Link href={`/admin/leads/${row.lead_id}`}>
+                            <strong>{row.company}</strong>
+                          </Link>
+                          <div className="small muted">{row.to_email}</div>
+                        </div>
+                      </div>
                     </td>
-                    <td className="clip" title={row.subject}>
-                      <div className="small muted">{STEP[row.step]}</div>
+                    <td className="clip" title={row.subject} data-label={STEP[row.step]}>
+                      <div className="small muted tbl-wide">{STEP[row.step]}</div>
                       {row.step ? `Re: ${row.subject}` : row.subject}
                     </td>
-                    <td className="small">{describe(row)}</td>
-                    <td style={{ textAlign: "right" }}>
+                    <td className="small" data-label={tab === "sent" ? "Sent" : tab === "failed" ? "Problem" : "When"}>
+                      {describe(row)}
+                    </td>
+                    <td className="row-end">
                       {tab === "upcoming" && (
                         <form action={cancelEmail}>
                           <input type="hidden" name="id" value={row.id} />

@@ -1,3 +1,4 @@
+import type { Money } from "@/lib/advisor";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/engine/store";
 
 /** Small pieces shared by the admin pages. */
@@ -28,16 +29,63 @@ export function MailCheck({ state, note }: { state: string | null | undefined; n
   );
 }
 
-/** The AI's 0–100 fit score, in words. */
-export function FitPill({ score }: { score: number | null }) {
-  if (score == null) return <span className="muted">–</span>;
-  const [label, tone] = score >= 80 ? ["Strong fit", "pill-good"] : score >= 60 ? ["Possible fit", "pill-warn"] : ["Weak fit", ""];
+/** A coloured tile with a name's first letters, so a row is found by eye before it's read. */
+export function Avatar({ name, big }: { name: string; big?: boolean }) {
+  const words = name.split(/\s+/).map((w) => w.match(/[\p{L}\p{N}]/u)?.[0]).filter(Boolean);
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + (ch.codePointAt(0) ?? 0)) % 9973;
   return (
-    <span className={`pill ${tone}`} title={`The AI scored this ${score} out of 100`}>
-      {label} · {score}
+    <span className={big ? "av av-big" : "av"} data-t={hash % 5} aria-hidden="true">
+      {((words[0] ?? "?") + (words[1] ?? "")).toUpperCase()}
     </span>
   );
 }
+
+/** The AI's 0–100 fit score as a ring that fills with it. */
+export function Score({ score, big }: { score: number | null; big?: boolean }) {
+  const tone = score == null ? "none" : score >= 80 ? "good" : score >= 60 ? "warn" : "low";
+  return (
+    <span
+      className={big ? "score score-big" : "score"}
+      data-tone={tone}
+      style={{ "--v": score ?? 0 } as React.CSSProperties}
+      title={score == null ? "The AI hasn’t read this post yet" : `The AI scored this ${score} out of 100`}
+    >
+      {score ?? "–"}
+    </span>
+  );
+}
+
+/** This month's income against the goal, and how much of it is on retainer. */
+export function Goal({ money }: { money: Money }) {
+  const pct = Math.max(0, Math.min(100, (money.month / money.goal) * 100));
+  const arc = "M10 62 A50 50 0 0 1 110 62";
+  return (
+    <aside className="goal-card" aria-label="Income this month">
+      <svg viewBox="0 0 120 70" className="goal-arc" aria-hidden="true">
+        <path d={arc} pathLength={100} className="goal-track" />
+        {pct > 0 && <path d={arc} pathLength={100} className="goal-fill" strokeDasharray={`${Math.max(pct, 1.5)} 100`} />}
+      </svg>
+      <p className="goal-num">
+        <b>{rupees(money.month)}</b>
+        <span>
+          of {rupees(money.goal)} · {Math.round(pct)}%
+        </span>
+      </p>
+      <dl className="goal-facts">
+        <div>
+          <dt>On retainer</dt>
+          <dd>{rupees(money.retainers)}</dd>
+        </div>
+        <div title={`At ${rupees(money.usualRetainer)} a month each`}>
+          <dt>Retainers to go</dt>
+          <dd>{money.retainersToGo}</dd>
+        </div>
+      </dl>
+    </aside>
+  );
+}
+
 
 /** Message passed back by server actions as ?ok= or ?err=. */
 export function Flash({ ok, err }: { ok?: string; err?: string }) {

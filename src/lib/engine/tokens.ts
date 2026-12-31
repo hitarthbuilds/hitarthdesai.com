@@ -27,21 +27,27 @@ function same(a: string, b: string) {
 export const SESSION_COOKIE = "hd_admin";
 export const SESSION_DAYS = 14;
 
-export function createSessionToken() {
-  const payload = b64(JSON.stringify({ exp: Date.now() + SESSION_DAYS * 86_400_000 }));
+/** A session belongs to the passkey that opened it, so removing that passkey ends it. */
+export function createSessionToken(key: string) {
+  const payload = b64(JSON.stringify({ exp: Date.now() + SESSION_DAYS * 86_400_000, key }));
   return `${payload}.${sign("session", payload)}`;
 }
 
-export function verifySessionToken(token: string | undefined) {
-  if (!token) return false;
+/** The passkey a session cookie was issued to; null if the cookie is missing, forged, expired, or names no passkey (as cookies from the old password sign-in don't). */
+export function sessionKey(token: string | undefined) {
+  if (!token) return null;
   const [payload, mac] = token.split(".");
-  if (!payload || !mac || !same(mac, sign("session", payload))) return false;
+  if (!payload || !mac || !same(mac, sign("session", payload))) return null;
   try {
-    return (JSON.parse(unb64(payload)) as { exp: number }).exp > Date.now();
+    const { exp, key } = JSON.parse(unb64(payload)) as { exp?: number; key?: unknown };
+    return typeof exp === "number" && exp > Date.now() && typeof key === "string" && key ? key : null;
   } catch {
-    return false;
+    return null;
   }
 }
+
+/** Whether the cookie alone is good. Pages also check that its passkey still exists (requireAdmin). */
+export const verifySessionToken = (token: string | undefined) => sessionKey(token) !== null;
 
 export function unsubscribeToken(email: string) {
   const payload = b64(email.toLowerCase());

@@ -100,7 +100,7 @@ export const DEFAULTS: Settings = {
     "Remote contract development for startups and small teams: websites and landing pages, SaaS products and web apps (front end, back end and database), mobile apps, and AI features such as agents, document extraction and RAG. Usually a scoped project or a few days a week alongside an existing team, with overlap into US or European working hours.",
   signature: "Hitarth Desai\nWebsites, SaaS, apps and AI · hitarthdesai.com\nlinkedin.com/in/hitarth-desai10",
   postalAddress: "Surat, Gujarat, India",
-  monthlyGoal: 100_000,
+  monthlyGoal: 1_000_000,
 };
 
 export async function getSettings(): Promise<Settings> {

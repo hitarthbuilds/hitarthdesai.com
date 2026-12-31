@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { SubHeader } from "@/components/SubHeader";
 import { Words } from "@/components/Words";
 import { PROFILE } from "@/content/profile";
-import { formatDate, getPosts } from "@/lib/posts";
+import { NoteCards, type Note } from "@/components/NoteCards";
+import { NoteBrowser, type BrowseNote } from "@/components/NoteBrowser";
+import { NotePicker } from "@/components/NotePicker";
+import { FEATURED_NOTES, NOTE_TOPICS, topicsOf } from "@/content/notes";
+import { coverOf, formatDate, getPosts } from "@/lib/posts";
 import "@/styles/case.css";
 import "@/styles/blog.css";
 
@@ -22,9 +26,21 @@ export const metadata: Metadata = {
 
 export default function BlogIndex() {
   const posts = getPosts();
+  const featured: Note[] = FEATURED_NOTES.flatMap((n) => {
+    const m = posts.find((p) => p.slug === n.slug);
+    if (!m) return [];
+    const cover = coverOf(n.slug);
+    return [{ slug: n.slug, title: n.label, date: m.date, dateLabel: formatDate(m.date), readMinutes: m.readMinutes, art: cover.src, thumb: cover.thumb, alt: cover.alt, excerpt: m.excerpt ?? m.description }];
+  });
+  const browse: BrowseNote[] = posts.map((p) => {
+    const cover = coverOf(p.slug);
+    const excerpt = p.excerpt ?? p.description;
+    return { slug: p.slug, title: p.title, excerpt, date: p.date, dateLabel: formatDate(p.date), readMinutes: p.readMinutes, thumb: cover.thumb, alt: cover.alt, topics: topicsOf(p.tags), hay: [p.title, excerpt, ...p.tags].join(" ").toLowerCase() };
+  });
+  const topics = NOTE_TOPICS.map((t) => ({ key: t.key, label: t.label, count: browse.filter((n) => n.topics.includes(t.key)).length })).filter((t) => t.count > 0);
   return (
-    <div className="case-body">
-      <SubHeader back={{ href: "/#writing", label: "Home" }} />
+    <div className="case-body" data-tone="dark">
+      <SubHeader back={{ href: "/", label: "Home" }} />
       <main id="main" className="blog-main">
         <section className="blog-intro" aria-labelledby="blog-title">
           <h1 id="blog-title" data-reveal="words">
@@ -32,25 +48,21 @@ export default function BlogIndex() {
           </h1>
           <p data-reveal="up" style={{ "--delay": "200ms" } as React.CSSProperties}>Making LLMs reliable in production: structured outputs, pipeline infrastructure, and the unglamorous layer in between.</p>
         </section>
-        <ol className="blog-list" data-skew="">
-          {posts.map((p, i) => (
-            <li key={p.slug} data-reveal="up" style={{ "--delay": `${Math.min(i, 6) * 70}ms` } as React.CSSProperties}>
-              <a className="blog-row" href={`/blog/${p.slug}`} data-cursor="Read">
-                <span className="note-meta">
-                  <time dateTime={p.date}>{formatDate(p.date)}</time>
-                  <span>{p.readMinutes} min read</span>
-                </span>
-                <span>
-                  <span className="blog-row-title">{p.title}</span>
-                  <span className="blog-row-excerpt">{p.excerpt ?? p.description}</span>
-                </span>
-                <span className="blog-row-arrow" aria-hidden="true">
-                  →
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
+        <section className="blog-featured" aria-label="Start here">
+          <p className="mono blog-count">
+            <b>Start here</b>
+            <span>Three to read first</span>
+          </p>
+          <NoteCards notes={featured} />
+        </section>
+        <section className="fl-sec" aria-labelledby="fl-title">
+          <p className="mono blog-count">
+            <b id="fl-title">Or let the board pick</b>
+            <span>One note, at random</span>
+          </p>
+          <NotePicker notes={posts.map((p) => ({ slug: p.slug, title: p.title, dateLabel: formatDate(p.date), readMinutes: p.readMinutes }))} />
+        </section>
+        <NoteBrowser notes={browse} topics={topics} />
       </main>
       <script
         type="application/ld+json"

@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { q } from "@/lib/engine/db";
-import { SOURCE_NAMES } from "@/lib/engine/sources";
 import { LEAD_GROUPS, type Lead, type LeadGroup } from "@/lib/engine/store";
-import { FitPill, Flash, MailCheck, StatusPill, ago } from "../../ui";
+import { Avatar, Flash, MailCheck, Score, StatusPill, ago } from "../../ui";
 
 export const metadata = { title: "Companies" };
 
@@ -30,16 +29,17 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <div className="adm-intro" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
+      <header className="now-head">
         <div>
           <h1>Companies</h1>
-          <p>Every company found on the job boards, with what the AI thought of it. Click one to see and edit its email.</p>
         </div>
-        <form method="get" action="/admin/leads" className="btn-row">
-          <input type="search" name="q" defaultValue={search ?? ""} placeholder="Search company, role or email" style={{ width: 260 }} />
-          <button className="btn" type="submit">Search</button>
+        <form method="get" action="/admin/leads" className="search">
+          <input type="search" name="q" defaultValue={search ?? ""} placeholder="Search company, role or email" aria-label="Search companies" />
+          <button className="btn" type="submit">
+            Search
+          </button>
         </form>
-      </div>
+      </header>
       <div className="stack">
         <Flash ok={params.ok} err={params.err} />
         <div>
@@ -54,42 +54,41 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               All<b>{total}</b>
             </Link>
           </nav>
-          <p className="chip-note">{group === "all" ? "Everything found so far, best fits first." : LEAD_GROUPS[group].note}</p>
         </div>
 
         <section className="card" style={{ padding: 0 }}>
           <div className="table-wrap">
-            <table>
+            <table className="tbl-stack tbl-leads">
               <thead>
                 <tr>
                   <th>Company</th>
                   <th>Fit</th>
-                  <th>Where it stands</th>
-                  <th>Email to</th>
+                  <th>Stands</th>
+                  <th>Email</th>
+                  <th>Posted</th>
                 </tr>
               </thead>
               <tbody>
                 {leads.map((lead) => (
                   <tr key={lead.id}>
                     <td>
-                      <Link href={`/admin/leads/${lead.id}`}>
-                        <strong>{lead.company}</strong>
-                      </Link>
-                      <div className="small" style={{ color: "var(--ink2)" }}>
-                        {[lead.role, lead.location].filter(Boolean).join(" · ") || "Role not stated"}
-                      </div>
-                      <div className="small muted">
-                        {SOURCE_NAMES[lead.source as keyof typeof SOURCE_NAMES] ?? lead.source} · posted {ago(lead.posted_at ?? lead.created_at)}
+                      <div className="co">
+                        <Avatar name={lead.company} />
+                        <div>
+                          <Link href={`/admin/leads/${lead.id}`} className="row-link">
+                            <strong>{lead.company}</strong>
+                          </Link>
+                          <div className="small co-role">{[lead.role, lead.location].filter(Boolean).join(" · ") || "Role not stated"}</div>
+                        </div>
                       </div>
                     </td>
-                    <td>
-                      <FitPill score={lead.score} />
+                    <td className="lead-fit">
+                      <Score score={lead.score} />
                     </td>
-                    <td>
+                    <td className="lead-stands">
                       <StatusPill status={lead.status} />
-                      {lead.reason && <div className="why">{lead.reason}</div>}
                     </td>
-                    <td className="small clip">
+                    <td className="small clip tbl-wide">
                       {lead.contact_email ? (
                         <>
                           {lead.contact_email}
@@ -99,11 +98,14 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                         <span className="muted">none yet</span>
                       )}
                     </td>
+                    <td className="small muted tbl-wide" style={{ whiteSpace: "nowrap" }}>
+                      {ago(lead.posted_at ?? lead.created_at)}
+                    </td>
                   </tr>
                 ))}
                 {leads.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="empty">
+                    <td colSpan={5} className="empty">
                       {search ? "No companies match that search." : "None here yet."}
                     </td>
                   </tr>

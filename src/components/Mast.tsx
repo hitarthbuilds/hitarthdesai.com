@@ -1,17 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { scrollToTarget } from "./Motion";
+import { usePathname } from "next/navigation";
 import { Clock } from "./Clock";
 
 const LINKS = [
-  { hash: "#home", label: "Home", image: "/media/portraits/stairwell.webp" },
-  { hash: "#work", label: "Selected work", image: "/work/live/seerflow.webp" },
-  { hash: "#practice", label: "Practice", image: "/media/split/embossed-h.webp" },
-  { hash: "#writing", label: "Field notes", image: "/media/lower/dead-letter.webp" },
-  { hash: "#personal", label: "After hours", image: "/media/portraits/lifting-chalk.webp" },
-  { hash: "#contact", label: "Contact", image: "/media/portraits/soundcheck.webp" },
+  { href: "/", label: "Home", image: "/media/portraits/stairwell.webp" },
+  { href: "/services", label: "Services", image: "/media/specimens/svc-arch.webp" },
+  { href: "/work", label: "Work", image: "/work/live/seerflow.webp" },
+  { href: "/pricing", label: "Plans", image: "/media/specimens/svc-saas.webp" },
+  { href: "/about", label: "About", image: "/media/portraits/lifting-chalk.webp" },
+  { href: "/blog", label: "Field notes", image: "/media/notes/ai-explains-backend-computes-seerflow.webp" },
+  { href: "/contact", label: "Contact", image: "/media/portraits/soundcheck.webp" },
 ];
+const BAR = [
+  { href: "/work", label: "Work" },
+  { href: "/services", label: "Services" },
+  { href: "/pricing", label: "Plans" },
+  { href: "/blog", label: "Notes" },
+  { href: "/about", label: "About" },
+];
+
+const isHere = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`) || (href === "/work" && path.startsWith("/projects/")));
 
 function Roll({ children }: { children: string }) {
   return (
@@ -23,17 +33,21 @@ function Roll({ children }: { children: string }) {
 }
 
 /**
- * Fixed header with the HD badge, contact pill and a full-screen menu in a native dialog.
- * The menu marks the section in view, previews a photograph per link and staggers in.
+ * Fixed header on every page: the H mark and name, the main pages, where the work is done from,
+ * and the button that starts a project. It takes the colours of the section under it (paper over
+ * paper, ink over ink) and tucks away while you read downwards. Narrow screens get a full-screen
+ * menu in a native dialog, which marks the page you are on, previews a photograph per link and
+ * staggers in.
  */
 export function Mast() {
+  const pathname = usePathname() ?? "/";
   const dialog = useRef<HTMLDialogElement>(null);
   const previousFocus = useRef<Element | null>(null);
-  const navigating = useRef(false);
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState(0);
-  const [current, setCurrent] = useState("#home");
   const [hidden, setHidden] = useState(false);
+  const [dark, setDark] = useState(false);
+  const current = Math.max(0, LINKS.findIndex((l) => isHere(pathname, l.href)));
 
   useEffect(() => {
     const d = dialog.current;
@@ -41,24 +55,21 @@ export function Mast() {
     const onClose = () => {
       setOpen(false);
       document.body.classList.remove("menu-open");
-      window.__lenis?.start();
-      if (!navigating.current && previousFocus.current instanceof HTMLElement && previousFocus.current.isConnected) {
-        previousFocus.current.focus({ preventScroll: true });
-      }
+      if (!document.documentElement.classList.contains("nav-out")) window.__lenis?.start();
+      if (previousFocus.current instanceof HTMLElement && previousFocus.current.isConnected) previousFocus.current.focus({ preventScroll: true });
     };
     d.addEventListener("close", onClose);
 
-    // Track the section in view for the menu's "you are here" mark.
-    const sections = LINKS.map((l) => document.querySelector<HTMLElement>(l.hash)).filter(Boolean) as HTMLElement[];
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setCurrent(`#${e.target.id}`);
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    sections.forEach((s) => io.observe(s));
-
     // Tuck the header away while reading downwards; bring it back on any upward scroll.
+    // The header reads the tone of whatever section sits under it.
+    const tone = () => {
+      for (const el of document.elementsFromPoint(innerWidth / 2, 30)) {
+        if (el.closest(".mast, dialog, .pt, .boot, .page-line")) continue;
+        const t = el.closest<HTMLElement>("[data-tone]")?.dataset.tone;
+        setDark(t === "dark" || t === "night" || t === "red");
+        return;
+      }
+    };
     let last = scrollY;
     let queued = false;
     const onScroll = () => {
@@ -67,28 +78,32 @@ export function Mast() {
       requestAnimationFrame(() => {
         queued = false;
         const y = scrollY;
-        const entrance = document.querySelector<HTMLElement>(".entrance");
-        const pinned = entrance ? y < entrance.offsetHeight - innerHeight : false;
-        if (Math.abs(y - last) > 6) setHidden(!pinned && y > last && y > 200);
+        // On a phone the bar stays, so the way to the contact form is always one tap away.
+        if (Math.abs(y - last) > 6) setHidden(innerWidth >= 900 && y > last && y > 240);
         last = y;
+        tone();
       });
     };
     addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    tone();
+    const settle = setTimeout(tone, 400);
     return () => {
+      clearTimeout(settle);
       d.removeEventListener("close", onClose);
-      io.disconnect();
       removeEventListener("scroll", onScroll);
+      removeEventListener("resize", onScroll);
     };
-  }, []);
+  }, [pathname]);
 
   const openMenu = () => {
     const d = dialog.current;
     if (!d || typeof d.showModal !== "function") {
-      document.getElementById("paths")?.scrollIntoView();
+      location.assign("/work");
       return;
     }
     previousFocus.current = document.activeElement;
-    setPreview(Math.max(0, LINKS.findIndex((l) => l.hash === current)));
+    setPreview(current);
     d.showModal();
     window.__lenis?.stop();
     document.body.classList.add("menu-open");
@@ -96,48 +111,46 @@ export function Mast() {
     d.querySelector<HTMLButtonElement>(".menu-close")?.focus();
   };
 
-  const go = (event: React.MouseEvent<HTMLAnchorElement>, hash: string) => {
-    const target = document.querySelector<HTMLElement>(hash);
-    if (!target) return;
-    event.preventDefault();
-    navigating.current = true;
-    dialog.current?.close();
-    history.pushState(null, "", hash);
-    scrollToTarget(target, true);
-    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-    target.focus({ preventScroll: true });
-    requestAnimationFrame(() => {
-      navigating.current = false;
-      window.dispatchEvent(new Event("scroll"));
-    });
-  };
-
   return (
     <>
-      <a className="skip-main" href="#work">
-        Skip to selected work
+      <a className="skip-main" href="#main">
+        Skip to content
       </a>
-      <header className={`mast${hidden && !open ? " mast--away" : ""}`} aria-label="Portfolio navigation">
-        <a className="brand" href="#home" aria-label="Hitarth Desai, home">
-          <img src="/media/maker-mark.svg" width={57} height={42} alt="" />
+      <header className={`mast${hidden && !open ? " mast--away" : ""}`} data-on={dark ? "dark" : "light"} aria-label="Site navigation">
+        <a className="brand" href="/" aria-label="Hitarth Desai, home">
+          <svg className="brand-mark" viewBox="0 0 48 48" width={38} height={38} aria-hidden="true">
+            <path fill="currentColor" d="M9 8h10v12h10V8h10v32H29V28H19v12H9z" />
+            <path className="brand-cut" d="M7 39 41 9" fill="none" strokeWidth="3" />
+            <path d="M2 43.5 7.4 38.6M40.6 9.4 46 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+          <span className="brand-name">
+            <b>Hitarth Desai</b>
+            <span>AI systems engineer</span>
+          </span>
         </a>
+        <nav className="mast-nav" aria-label="Main pages">
+          {BAR.map((l) => (
+            <a key={l.href} href={l.href} aria-current={isHere(pathname, l.href) ? "page" : undefined}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
         <div className="mast-actions">
-          <a className="contact-pill" href="#contact">
-            <Roll>Get in touch</Roll>
+          <span className="mast-where">
+            India <i aria-hidden="true">—</i> Worldwide
+          </span>
+          <a className="contact-pill" href="/contact" data-track="contact_click" data-track-method="form">
+            <span className="pill-long">Let’s build</span>
+            <span className="pill-short">Contact</span>
+            <i aria-hidden="true">→</i>
           </a>
           <button className="menu-button" type="button" aria-controls="site-menu" aria-expanded={open} aria-haspopup="dialog" onClick={openMenu}>
-            <Roll>Menu</Roll>
+            Menu
             <i aria-hidden="true" />
           </button>
         </div>
-        <noscript>
-          <nav className="basic-nav">
-            <a href="#work">Work</a>
-            <a href="#writing">Writing</a>
-            <a href="#personal">Personal</a>
-          </nav>
-        </noscript>
       </header>
+      <i className="page-line" aria-hidden="true" />
       <dialog id="site-menu" ref={dialog} aria-labelledby="menu-name" data-lenis-prevent="">
         <div className="menu-head">
           <strong id="menu-name">Navigation</strong>
@@ -148,26 +161,24 @@ export function Mast() {
         <div className="menu-main">
           <nav aria-label="Main menu">
             {LINKS.map((l, i) => (
-              <a
-                key={l.hash}
-                href={l.hash}
-                style={{ "--i": i } as React.CSSProperties}
-                aria-current={current === l.hash ? "location" : undefined}
-                onPointerEnter={() => setPreview(i)}
-                onFocus={() => setPreview(i)}
-                onClick={(e) => go(e, l.hash)}
-              >
+              <a key={l.href} href={l.href} style={{ "--i": i } as React.CSSProperties} aria-current={current === i ? "page" : undefined} onPointerEnter={() => setPreview(i)} onFocus={() => setPreview(i)}>
                 <span className="menu-index" aria-hidden="true">
-                  {String(i + 1).padStart(2, "0")}
+                  {String(i).padStart(2, "0")}
                 </span>
-                <span className="menu-label">{l.label}</span>
+                <span className="menu-label dx">{l.label}</span>
               </a>
             ))}
           </nav>
-          <div className="menu-image">
+          <div className="menu-image" aria-hidden="true">
             {LINKS.map((l, i) => (
-              <img key={l.hash} src={l.image} alt="" width={1024} height={1280} className={i === preview ? "is-active" : undefined} loading="lazy" decoding="async" />
+              <img key={l.href} src={l.image} alt="" width={1024} height={1280} className={i === preview ? "is-active" : undefined} loading="lazy" decoding="async" />
             ))}
+            <p className="mono">
+              <span>
+                {String(preview).padStart(2, "0")} / {String(LINKS.length - 1).padStart(2, "0")}
+              </span>
+              <span>{LINKS[preview].label}</span>
+            </p>
           </div>
         </div>
         <div className="menu-foot">

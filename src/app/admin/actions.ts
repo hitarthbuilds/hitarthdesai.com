@@ -1,25 +1,55 @@
 "use server";
-import { refresh } from "next/cache";
+import { refresh, revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { login, logout, requireAdmin } from "@/lib/engine/auth";
+import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
+import { logout, requireAdmin } from "@/lib/engine/auth";
 import { q } from "@/lib/engine/db";
 import { runEngine } from "@/lib/engine/engine";
 import { FREE_MAIL } from "@/lib/engine/enrich";
 import { gmailProblem, reportHealth } from "@/lib/engine/health";
 import { gmailKey, gmailSetupProblem, sendEmail, senderAddress } from "@/lib/engine/mailer";
+import { enrolOptions, enrolVerify, removePasskey, sessionPasskey, signInOptions, signInVerify } from "@/lib/engine/passkeys";
 import { DEFAULTS, getSettings, saveSettings, type Settings } from "@/lib/engine/settings";
 import { cancelScheduled, markReplied, queueLead, saveDrafts, setLeadStatus, suppress, type Lead } from "@/lib/engine/store";
 import { checkEmail, saveCheck } from "@/lib/engine/verify";
+import { PROJECTS } from "@/content/projects";
+import { later } from "@/lib/advisor";
+import { TESTIMONIAL_PATHS, TESTIMONIALS_TAG } from "@/lib/testimonials";
 
 const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 function back(path: string, message: string, tone: "ok" | "err" = "ok"): never {
   redirect(`${path}${path.includes("?") ? "&" : "?"}${tone}=${encodeURIComponent(message)}`);
 }
 
-export async function signIn(form: FormData) {
-  const result = await login(str(form, "password"));
-  if (!result.ok) redirect(`/admin/login?err=${encodeURIComponent(result.error)}`);
-  redirect("/admin");
+// Signing in. These four are called from the browser by the sign-in page and Settings, with the
+// answer the device's passkey gave; passkeys.ts decides who is allowed to do what.
+export async function passkeySignInOptions() {
+  return signInOptions();
+}
+
+export async function passkeySignIn(response: AuthenticationResponseJSON) {
+  return signInVerify(response);
+}
+
+export async function passkeyEnrolOptions(code: string) {
+  return enrolOptions(String(code ?? "").slice(0, 200));
+}
+
+export async function passkeyEnrol(response: RegistrationResponseJSON, code: string) {
+  return enrolVerify(response, String(code ?? "").slice(0, 200));
+}
+
+export async function deletePasskey(form: FormData) {
+  await requireAdmin();
+  const id = str(form, "id");
+  const mine = await sessionPasskey();
+  const result = await removePasskey(id);
+  // Removing the passkey this browser came in with ends its session, so it goes back to the door.
+  if (result.ok && id === mine) {
+    await logout();
+    redirect("/admin/login");
+  }
+  back("/admin/settings", result.ok ? "Passkey removed." : result.error, result.ok ? "ok" : "err");
 }
 
 export async function signOut() {
@@ -145,27 +175,72 @@ export async function voteLead(form: FormData) {
   back(`/admin/leads/${id}`, lead?.vote == null ? "Vote removed." : "Noted. The ranking learns from it within a few hours.");
 }
 
+// ── Income, enquiries and next steps ────────────────────────────────────────
+
+/** Where a form asked to be sent back to; only pages of the panel itself. */
+const from = (form: FormData, fallback = "/admin") => {
+  const path = str(form, "back");
+  return /^\/admin(\/[a-z0-9/-]*)?$/.test(path) ? path : fallback;
+};
+const digits = (value: string) => (/^\d+$/.test(value) ? value : null);
+
+/**
+ * Records money received: from an outreach lead, from an enquiry, or from a client named by hand.
+ * A retainer is one month of a monthly payment; it is recorded again each month it is paid.
+ */
 export async function addPayment(form: FormData) {
   await requireAdmin();
-  const id = str(form, "id");
+  const lead = digits(str(form, "id") || str(form, "lead"));
+  const enquiry = digits(str(form, "enquiry"));
+  const client = str(form, "client").slice(0, 80);
+  const to = from(form, lead ? `/admin/leads/${lead}` : "/admin");
   const amount = Number(str(form, "amount").replace(/[₹,\s]/g, ""));
-  if (!Number.isFinite(amount) || amount < 1 || amount > 100_000_000) back(`/admin/leads/${id}`, "Enter the amount in rupees, e.g. 25000.", "err");
-  await q(`insert into payments (lead_id, amount) values ($1, $2)`, [id, Math.round(amount)]);
-  await markReplied(id);
-  back(`/admin/leads/${id}`, "Added to this month’s income.");
+  if (!Number.isFinite(amount) || amount < 1 || amount > 100_000_000) back(to, "Enter the amount in rupees, e.g. 25000.", "err");
+  if (!lead && !enquiry && !client) back(to, "Say who paid.", "err");
+  const retainer = form.get("retainer") === "on";
+  await q(`insert into payments (lead_id, enquiry_id, client, amount, retainer) values ($1, $2, $3, $4, $5)`, [lead, enquiry, lead || enquiry ? null : client, Math.round(amount), retainer]);
+  if (lead) await markReplied(lead);
+  if (enquiry) await q(`update enquiries set done = true, lost = false, answered_at = coalesce(answered_at, now()) where id = $1`, [enquiry]);
+  back(to, retainer ? "Added as a retainer payment." : "Added to this month’s income.");
+}
+
+/** The same client paid the same amount again: next month of a retainer. */
+export async function repeatPayment(form: FormData) {
+  await requireAdmin();
+  const rows = await q(
+    `insert into payments (lead_id, enquiry_id, client, amount, retainer) select lead_id, enquiry_id, client, amount, retainer from payments where id = $1 returning id`,
+    [digits(str(form, "payment"))],
+  );
+  back(from(form), rows.length ? "Added again for this month." : "That payment is gone.", rows.length ? "ok" : "err");
 }
 
 export async function removePayment(form: FormData) {
   await requireAdmin();
-  await q(`delete from payments where id = $1`, [str(form, "payment")]);
-  back(`/admin/leads/${str(form, "id")}`, "Payment removed.");
+  await q(`delete from payments where id = $1`, [digits(str(form, "payment"))]);
+  const lead = digits(str(form, "id"));
+  back(from(form, lead ? `/admin/leads/${lead}` : "/admin/income"), "Payment removed.");
 }
 
-/** Ticks off a project enquiry from the site's form. */
+/** Ticks off a project enquiry from the site's form once you've written back. */
 export async function finishEnquiry(form: FormData) {
   await requireAdmin();
-  await q(`update enquiries set done = true where id = $1`, [str(form, "id")]);
-  back("/admin", "Enquiry marked as answered.");
+  await q(`update enquiries set done = true, answered_at = coalesce(answered_at, now()) where id = $1`, [digits(str(form, "id"))]);
+  back("/admin", "Marked as answered.");
+}
+
+/** An enquiry that went nowhere. The advisor learns from these as much as from the ones that paid. */
+export async function loseEnquiry(form: FormData) {
+  await requireAdmin();
+  await q(`update enquiries set done = true, lost = true, answered_at = coalesce(answered_at, now()) where id = $1`, [digits(str(form, "id"))]);
+  back("/admin", "Marked as no deal.");
+}
+
+/** Takes a suggested step off Home for a while. */
+export async function laterAdvice(form: FormData) {
+  await requireAdmin();
+  const key = str(form, "key").slice(0, 120);
+  if (key) await later(key, int(str(form, "days"), 3, 1, 90));
+  refresh();
 }
 
 // ── Outbox ──────────────────────────────────────────────────────────────────
@@ -229,4 +304,94 @@ export async function removeSuppression(form: FormData) {
   await requireAdmin();
   await q(`delete from suppressions where email = $1`, [str(form, "email")]);
   refresh();
+}
+
+// ── Testimonials ────────────────────────────────────────────────────────────
+
+const TESTIMONIALS = "/admin/testimonials";
+
+/** Has the site read the testimonials again, on every page that shows them. */
+function republish() {
+  updateTag(TESTIMONIALS_TAG);
+  for (const [path, type] of TESTIMONIAL_PATHS) revalidatePath(path, type);
+}
+
+/** Reads and checks the fields of a testimonial form; sends the admin back with the reason if one is wrong. */
+function testimonialFields(form: FormData) {
+  // The site sets its own quotation mark, so one pair around the whole thing comes off. Marks inside are left alone.
+  const pasted = str(form, "quote").replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n");
+  const wrapped = /^["“”]\s*([^"“”]+?)\s*["“”]$/.exec(pasted);
+  const quote = (wrapped ? wrapped[1] : pasted).trim();
+  const name = str(form, "name");
+  const role = str(form, "role");
+  const company = str(form, "company");
+  const project = str(form, "project");
+  if (quote.length < 10) back(TESTIMONIALS, "Paste what the client said first. It needs at least a few words.", "err");
+  if (quote.length > 1500) back(TESTIMONIALS, `That is ${quote.length} characters. Keep it under 1,500, or trim it to the strongest part.`, "err");
+  if (!name) back(TESTIMONIALS, "Add the name of the person who said it.", "err");
+  if (name.length > 80 || role.length > 120 || company.length > 80) back(TESTIMONIALS, "The name, role or company is too long.", "err");
+  if (project && !PROJECTS.some((p) => p.slug === project)) back(TESTIMONIALS, "That project isn’t on the site.", "err");
+  return { quote, name, role, company, project: project || null };
+}
+
+export async function addTestimonial(form: FormData) {
+  await requireAdmin();
+  const t = testimonialFields(form);
+  const publish = str(form, "intent") === "publish";
+  await q(
+    `insert into testimonials (quote, name, role, company, project, published, position)
+     values ($1, $2, $3, $4, $5, $6, (select coalesce(max(position), 0) + 1 from testimonials))`,
+    [t.quote, t.name, t.role, t.company, t.project, publish],
+  );
+  republish();
+  back(TESTIMONIALS, publish ? `${t.name}’s testimonial is on the site.` : `${t.name}’s testimonial is saved, and hidden until you publish it.`);
+}
+
+/** Saves the edits to one testimonial; whether it is on the site stays as it was. */
+export async function saveTestimonial(form: FormData) {
+  await requireAdmin();
+  const t = testimonialFields(form);
+  const [row] = await q<{ published: boolean }>(
+    `update testimonials set quote = $2, name = $3, role = $4, company = $5, project = $6, updated_at = now() where id = $1 returning published`,
+    [str(form, "id"), t.quote, t.name, t.role, t.company, t.project],
+  );
+  if (!row) back(TESTIMONIALS, "That testimonial is no longer in the list.", "err");
+  republish();
+  back(TESTIMONIALS, row.published ? "Saved. The site shows the new wording." : "Saved. It is still hidden.");
+}
+
+/** Puts one testimonial on the site, or takes it off again without deleting it. */
+export async function showTestimonial(form: FormData) {
+  await requireAdmin();
+  const publish = str(form, "intent") === "publish";
+  const [row] = await q<{ name: string }>(`update testimonials set published = $2, updated_at = now() where id = $1 returning name`, [str(form, "id"), publish]);
+  if (!row) back(TESTIMONIALS, "That testimonial is no longer in the list.", "err");
+  republish();
+  back(TESTIMONIALS, publish ? `${row.name}’s testimonial is on the site.` : `${row.name}’s testimonial is hidden. It is still saved here.`);
+}
+
+/** Moves a testimonial one place up or down the order the site shows them in. */
+export async function moveTestimonial(form: FormData) {
+  await requireAdmin();
+  const id = str(form, "id");
+  const step = str(form, "intent") === "up" ? -1 : 1;
+  const order = (await q<{ id: string }>(`select id::text as id from testimonials order by position, id`)).map((r) => r.id);
+  const from = order.indexOf(id);
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= order.length) back(TESTIMONIALS, "It is already at that end of the list.");
+  [order[from], order[to]] = [order[to], order[from]];
+  await q(
+    `update testimonials t set position = v.pos::int
+     from unnest(string_to_array($1, ',')::bigint[]) with ordinality as v(id, pos) where t.id = v.id`,
+    [order.join(",")],
+  );
+  republish();
+  back(TESTIMONIALS, "Order changed.");
+}
+
+export async function deleteTestimonial(form: FormData) {
+  await requireAdmin();
+  await q(`delete from testimonials where id = $1`, [str(form, "id")]);
+  republish();
+  back(TESTIMONIALS, "Testimonial deleted.");
 }

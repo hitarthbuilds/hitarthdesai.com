@@ -5,7 +5,7 @@ import "@/styles/blog.css";
 
 export default function NotFound() {
   return (
-    <div className="case-body">
+    <div className="case-body" data-tone="night">
       <SubHeader back={{ href: "/", label: "Home" }} />
       <main id="main" className="blog-main" data-not-found="">
         <div className="nf">
@@ -13,7 +13,7 @@ export default function NotFound() {
           <section className="blog-intro" aria-labelledby="nf-title">
             <Pressure tag="h1" id="nf-title" text="Not here." />
             <p data-reveal="up" style={{ "--delay": "200ms" } as React.CSSProperties}>
-              That page doesn’t exist. Try <a href="/#work">selected work</a> or the <a href="/blog">field notes</a>.
+              That page doesn’t exist. Try the <a href="/work">work</a> or the <a href="/blog">field notes</a>.
             </p>
           </section>
         </div>

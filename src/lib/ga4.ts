@@ -245,6 +245,94 @@ async function loadLive(): Promise<Live> {
   };
 }
 
+export type SourceQuality = { name: string; visits: number; stayed: number; seconds: number; enquiries: number };
+export type LandingQuality = { name: string; visits: number; stayed: number; enquiries: number };
+export type Deeper = {
+  /** Visitors, how many of them opened each selling page, and how many enquiries were sent. */
+  reach: { label: string; n: number }[];
+  /** Where visits came from, with how many stayed and how many ended in an enquiry. */
+  sources: SourceQuality[];
+  /** The first page of a visit, likewise. */
+  landings: LandingQuality[];
+  countries: { name: string; visitors: number; stayed: number }[];
+  /** People on their first visit, and people coming back. */
+  fresh: number;
+  returning: number;
+};
+
+/** The pages a visitor passes on the way to writing in, in the order the site leads them. */
+const SELLING: [string, string][] = [
+  ["/work", "Opened Work"],
+  ["/pricing", "Opened Plans"],
+  ["/contact", "Opened Contact"],
+];
+
+/** A second look at the same period: not how many came, but which of them stayed and wrote in. */
+async function loadDeeper(days: Days, abroad: boolean): Promise<Deeper> {
+  const not = (value: string) => ({ notExpression: { filter: { fieldName: "country", stringFilter: { value } } } });
+  const outside = abroad ? [not("India"), not("(not set)")] : [];
+  const where = (...also: object[]) => {
+    const expressions = [...outside, ...also];
+    return expressions.length ? { dimensionFilter: { andGroup: { expressions } } } : {};
+  };
+  const range = { dateRanges: [{ startDate: `${days}daysAgo`, endDate: "today" }] };
+  const enquiry = { filter: { fieldName: "eventName", stringFilter: { value: "generate_lead" } } };
+  const by = (dimension: string, metrics: string[], limit: number, ...filters: object[]) => ({
+    ...range,
+    ...where(...filters),
+    dimensions: names(dimension),
+    metrics: names(...metrics),
+    orderBys: [{ metric: { metricName: metrics[0] }, desc: true }],
+    limit,
+  });
+
+  // The API takes at most five reports per batch.
+  const [a, b] = await Promise.all([
+    call<{ reports: Report[] }>("batchRunReports", {
+      requests: [
+        { ...range, ...where(), metrics: names("activeUsers") },
+        by("sessionSource", ["sessions", "engagedSessions", "averageSessionDuration"], 12),
+        by("landingPage", ["sessions", "engagedSessions"], 12),
+        // Visits in which an enquiry was sent, by where the visit came from and where it began.
+        by("sessionSource", ["sessions"], 50, enquiry),
+        by("landingPage", ["sessions"], 50, enquiry),
+      ],
+    }),
+    call<{ reports: Report[] }>("batchRunReports", {
+      requests: [
+        by("country", ["activeUsers", "engagedSessions"], 10),
+        by("newVsReturning", ["activeUsers"], 5),
+        by("pagePath", ["activeUsers"], 10, { filter: { fieldName: "pagePath", inListFilter: { values: SELLING.map(([path]) => path) } } }),
+        { ...range, ...where(enquiry), metrics: names("eventCount") },
+      ],
+    }),
+  ]);
+  const [total, sources, landings, sourceLeads, landingLeads] = a.reports;
+  const [countries, loyalty, selling, leads] = b.reports;
+
+  const first = (report: Report) => (report.rows?.[0] ? nums(report.rows[0])[0] : 0);
+  const lookup = (report: Report) => new Map((report.rows ?? []).map((row) => [dims(row)[0], nums(row)[0]]));
+  const fromSource = lookup(sourceLeads);
+  const fromLanding = lookup(landingLeads);
+  const reached = lookup(selling);
+  const users = lookup(loyalty);
+
+  return {
+    reach: [{ label: "Visited", n: first(total) }, ...SELLING.map(([path, label]) => ({ label, n: reached.get(path) ?? 0 })), { label: "Sent an enquiry", n: first(leads) }],
+    sources: (sources.rows ?? []).map((row) => {
+      const [visits, stayed, seconds] = nums(row);
+      return { name: sourceName(dims(row)[0]), visits, stayed, seconds, enquiries: fromSource.get(dims(row)[0]) ?? 0 };
+    }),
+    landings: (landings.rows ?? []).map((row) => {
+      const [visits, stayed] = nums(row);
+      return { name: pageName(dims(row)[0]), visits, stayed, enquiries: fromLanding.get(dims(row)[0]) ?? 0 };
+    }),
+    countries: (countries.rows ?? []).map((row) => ({ name: known(dims(row)[0]) || "Unknown", visitors: nums(row)[0], stayed: nums(row)[1] })),
+    fresh: users.get("new") ?? 0,
+    returning: users.get("returning") ?? 0,
+  };
+}
+
 /** Remembers a result for a while, so reloading the page doesn't use up Google's quota. */
 const cache = new Map<string, { until: number; value: Promise<unknown> }>();
 function remember<T>(key: string, seconds: number, load: () => Promise<T>): Promise<T> {
@@ -258,3 +346,4 @@ function remember<T>(key: string, seconds: number, load: () => Promise<T>): Prom
 
 export const getOverview = (days: Days, abroad: boolean) => remember(`overview:${days}:${abroad}`, 300, () => loadOverview(days, abroad));
 export const getLive = () => remember("live", 30, loadLive);
+export const getDeeper = (days: Days, abroad: boolean) => remember(`deeper:${days}:${abroad}`, 300, () => loadDeeper(days, abroad));

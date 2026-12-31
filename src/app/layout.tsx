@@ -1,24 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Archivo, Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { PROFILE } from "@/content/profile";
 import { IS_CANONICAL_HOST } from "@/lib/site";
 import { Motion } from "@/components/Motion";
 import { Cursor } from "@/components/Cursor";
+import { Mast } from "@/components/Mast";
+import { Footer } from "@/components/Footer";
+import { Transit } from "@/components/Transit";
 import { Analytics } from "@/components/Analytics";
 import { SiteOnly } from "@/components/SiteOnly";
 import "@/styles/base.css";
 import "@/styles/motion.css";
+import "@/styles/shell.css";
 
-// Open Sans Condensed Bold for display, Open Sans for text (licence in src/fonts).
-const display = localFont({ src: "../fonts/display.woff", weight: "700", variable: "--font-display", display: "swap", preload: true });
-const sans = localFont({
-  src: [
-    { path: "../fonts/text.woff", weight: "400" },
-    { path: "../fonts/text-bold.woff", weight: "700" },
-  ],
-  variable: "--font-sans",
-  display: "swap",
-});
+// Archivo, heavy and narrow, is the display face (headlines, names, prices); Newsreader sets the
+// quoted lines; Geist sets the reading text and the small spaced labels; Geist Mono is kept for code.
+// The files in src/fonts feed the OG cards.
+const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-display", display: "swap" });
+const sans = Geist({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(PROFILE.url),
@@ -36,30 +37,34 @@ export const metadata: Metadata = {
   robots: IS_CANONICAL_HOST ? { index: true, follow: true } : { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#dedede", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#f4eee4", colorScheme: "light" };
 
 /**
- * Runs before first paint. Marks the page as scripted (menu and ink controls appear), turns on the
- * pinned introduction unless reduced motion is preferred, and decides whether the intro curtain
- * plays (home page, first visit of the session). If the app never hydrates, everything is shown.
+ * Runs before first paint. Marks the page as scripted, turns on scroll-scrubbed motion unless reduced
+ * motion is preferred, decides whether the opening screen plays (home page, first visit of the
+ * session), and starts the page covered by its curtain when it was reached through an in-site link.
+ * If the app never hydrates, everything is shown.
  */
-const BOOT = `(function(d){d.classList.add("interactive");var r=false,s=false;try{r=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}if(!r)d.classList.add("scrub");try{s=!!sessionStorage.getItem("hd-intro")}catch(e){}if(r||s||location.pathname!=="/")d.classList.add("intro-skip");setTimeout(function(){if(!window.__hdReady)d.classList.add("intro-skip","intro-done","reveal-fallback")},4500)})(document.documentElement)`;
+const BOOT = `(function(d){d.classList.add("interactive");var r=false,s=false;try{r=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}if(!r)d.classList.add("scrub");try{s=!!sessionStorage.getItem("hd-intro");if(sessionStorage.getItem("hd-nav")){sessionStorage.removeItem("hd-nav");if(!r)d.classList.add("nav-in")}}catch(e){}if(r||s||location.pathname!=="/")d.classList.add("intro-skip");setTimeout(function(){if(!window.__hdReady)d.classList.add("intro-skip","intro-done","reveal-fallback");d.classList.remove("nav-in","nav-out")},4500)})(document.documentElement)`;
 
+/** The moving lines at the top of the footer: what is on offer, then the sites that are live. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${serif.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       </head>
-      <body>
+      <body id="top">
         <SiteOnly>
           <Analytics />
           <Motion />
+          <Mast />
         </SiteOnly>
         {children}
         <SiteOnly>
+          <Footer />
+          <Transit />
           <Cursor />
-          <div className="grain" aria-hidden="true" />
         </SiteOnly>
       </body>
     </html>

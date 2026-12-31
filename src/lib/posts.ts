@@ -1,6 +1,7 @@
 // Server-only: reads content/blog at build time.
 import fs from "node:fs";
 import path from "node:path";
+import { COVER_ALT } from "@/content/covers";
 
 export type PostMeta = {
   slug: string;
@@ -73,6 +74,26 @@ export function getPosts(): PostMeta[] {
 export function getPost(slug: string) {
   const file = fs.readdirSync(DIR).find((f) => read(f).meta.slug === slug);
   return file ? read(file) : null;
+}
+
+const COVERS = path.join(process.cwd(), "public/media/notes");
+let covers: string[] | null = null;
+
+/**
+ * A note's cover, full size and as a thumbnail. A note published before its cover has been rendered
+ * borrows another note's, picked from its slug so it stays the same from build to build.
+ */
+export function coverOf(slug: string): { src: string; thumb: string; alt: string } {
+  covers ??= fs.existsSync(COVERS)
+    ? fs.readdirSync(COVERS).filter((f) => f.endsWith(".webp") && !f.endsWith("-s.webp")).map((f) => f.slice(0, -5)).sort()
+    : [];
+  let name = slug;
+  if (!covers.includes(slug) && covers.length) {
+    let h = 0;
+    for (const c of slug) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    name = covers[h % covers.length];
+  }
+  return { src: `/media/notes/${name}.webp`, thumb: `/media/notes/${name}-s.webp`, alt: COVER_ALT[name] ?? "" };
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

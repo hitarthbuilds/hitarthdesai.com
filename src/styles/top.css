@@ -1,0 +1,132 @@
+/* Home, top of the page: the opening chapter, the creed, and the statement between them. */
+:root{--d0:.5s}
+.intro-skip{--d0:.1s}
+/* A chapter is one screen: a column of type on the left, a photograph the full height of the right
+   side that fades into the ground, and a narrow rail on the far right with one line set sideways. */
+.ch{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;min-height:100svh;overflow:clip;isolation:isolate}
+.ch-body{position:relative;display:grid;align-content:start;padding:calc(var(--mast-h) + clamp(16px,3svh,36px)) var(--rail) clamp(14px,2.2svh,26px) var(--edge)}
+.ch-main{position:relative;z-index:2;display:grid;align-content:start;justify-items:start;gap:clamp(12px,2svh,24px);min-width:0;max-width:min(60vw,1040px)}
+.ch-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;color:var(--mute)}
+.ch-meta b{font-weight:500;color:var(--fg);letter-spacing:.24em}
+.ch-meta span{padding-left:22px;border-left:1px solid var(--line);line-height:1.9}
+.ch-dash{display:inline-block;width:24px;height:1px;background:currentColor;vertical-align:middle;color:var(--fg)}
+.creed .ch-meta>.ch-dash,.creed .ch-foot .ch-dash{color:var(--gold)}
+.ch-title{font-size:min(7.6vw,11.2svh);line-height:.845;letter-spacing:-.035em}
+.ch-line{display:block;white-space:nowrap;overflow:clip;padding:.04em .04em .06em 0;margin:-.04em 0 -.06em}
+.ch-line>span{display:inline-block}
+.ch-line--in{padding-left:1.62em}
+.ch-say{display:grid;justify-items:start;gap:clamp(10px,1.7svh,18px);padding-top:clamp(14px,2.4svh,26px);border-top:1px solid var(--line);min-width:min(100%,24em)}
+.ch-quote{font-size:clamp(1.3rem,1.8vw,1.82rem);max-width:21em;color:var(--fg)}
+.ch-lede{font-size:clamp(.94rem,1.02vw,1.04rem);line-height:1.55;max-width:33em;color:var(--fg-2);text-wrap:pretty}
+.ch-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px clamp(20px,2.4vw,40px);padding-top:clamp(4px,1svh,12px)}
+.ch-foot{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 22px;padding-top:clamp(4px,1.4svh,16px);color:var(--fg)}
+.ch-foot b{font-weight:500;display:inline-flex;align-items:center;gap:12px;flex-basis:100%}
+.ch-foot span{color:var(--fg)}
+.ch-foot .ch-foot-far{margin-left:clamp(20px,12vw,200px);color:var(--mute)}
+/* The photograph. The opening one stands against a wall the colour of the paper, so a short fade
+   at its left edge is enough to lose the seam; the creed's fades into the ink over a third of it. */
+.ch-fig{position:absolute;z-index:1;top:var(--mast-h);bottom:0;right:var(--rail);width:min(41vw,76svh);margin:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%);mask-image:linear-gradient(90deg,transparent 0,#000 9%)}
+.ch-fig picture,.ch-fig img{display:block;width:100%;height:100%}
+.ch-fig img{object-fit:cover;object-position:50% 6%;transform-origin:60% 30%}
+.creed .ch-fig{width:min(52vw,112svh);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34%);mask-image:linear-gradient(90deg,transparent 0,#000 34%)}
+.creed .ch-fig img{object-position:76% 50%;filter:contrast(1.06) brightness(.92)}
+.creed .ch-fig::after{content:"";position:absolute;inset:auto 0 0;height:22%;background:linear-gradient(to top,var(--ink),transparent)}
+/* The rail: a hairline, one line set sideways, a hairline. */
+.ch-side{position:absolute;z-index:2;top:calc(var(--mast-h) + 44px);bottom:44px;right:0;width:var(--rail);margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;gap:16px;color:var(--mute)}
+.ch-side::before,.ch-side::after{content:"";width:1px;background:var(--line)}
+.ch-side span{writing-mode:vertical-rl;white-space:nowrap;font-size:.62rem}
+.creed .ch-side::after{background:linear-gradient(var(--gold) 0 14px,transparent 14px 24px,var(--line) 24px)}
+.ch-note{position:absolute;z-index:2;left:clamp(14px,1.8vw,30px);bottom:clamp(16px,2.8svh,30px);width:calc(var(--edge) - clamp(28px,3.6vw,60px));margin:0;display:grid;gap:10px;font-size:.58rem;line-height:1.5;color:var(--mute)}
+.ch-note b{font-weight:500;color:var(--fg)}
+.ch-note span+span{padding-top:10px;border-top:1px solid var(--line)}
+@media (max-width:1279px){.ch-note{display:none}}
+/* The strip: three services on ink. */
+.ch-strip{list-style:none;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:clamp(16px,2.6svh,30px) var(--rail) clamp(16px,2.6svh,30px) var(--edge)}
+.ch-strip li{display:grid}
+.ch-strip li+li{border-left:1px solid var(--line);padding-left:clamp(18px,4.4vw,80px)}
+.ch-strip a{display:grid;gap:8px;align-content:start;text-decoration:none;color:var(--fg);padding-right:16px}
+.ch-strip-n{font:300 clamp(1.2rem,1.7vw,1.65rem)/1 var(--sans);letter-spacing:.04em;color:var(--mute)}
+.ch-strip b{font-size:clamp(1.5rem,2.5vw,2.45rem);line-height:1;letter-spacing:-.01em;transition:transform .5s var(--ease)}
+.ch-strip-line{font-size:clamp(.88rem,1vw,1rem);line-height:1.45;color:var(--fg-2)}
+@media (hover:hover){.ch-strip a:hover b{transform:translateX(8px)}}
+.ch-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;margin:0;padding:11px var(--rail) 11px var(--edge);font-size:.6rem;color:var(--mute)}
+.ch-bar>i{font-style:normal;letter-spacing:.9em;color:var(--fg)}
+.ch-bar a{justify-self:end;display:inline-flex;align-items:center;gap:14px;color:var(--fg);text-decoration:none}
+.ch-bar a::after{content:"";width:30px;height:1px;background:currentColor}
+.ch-bar a i{font-style:normal;font-size:1.3em;letter-spacing:0}
+
+@media (prefers-reduced-motion:no-preference){
+  .interactive:not(.intro-done) .hero .ch-line>span{transform:translateY(112%)}
+  .interactive .hero .ch-line>span{transition:transform 1.15s var(--ease-out) calc(var(--d0) + var(--i,0) * 110ms)}
+  .interactive:not(.intro-done) .hero :is(.ch-meta,.ch-say,.ch-foot,.ch-side,.ch-note,.ch-strip,.ch-bar){opacity:0;transform:translateY(12px)}
+  .interactive .hero :is(.ch-meta,.ch-say,.ch-foot,.ch-side,.ch-note,.ch-strip,.ch-bar){transition:opacity .9s ease calc(var(--d0) + .65s),transform 1s var(--ease-out) calc(var(--d0) + .65s)}
+  .interactive:not(.intro-done) .hero .ch-fig{clip-path:inset(0 0 100% 0)}
+  .interactive .hero .ch-fig{clip-path:inset(0 0 0 0);transition:clip-path 1.5s var(--ease-io) calc(var(--d0) + .1s)}
+  .interactive:not(.intro-done) .hero .ch-fig img{transform:scale(1.08)}
+  .interactive .hero .ch-fig img{transition:transform 2.2s var(--ease-out) calc(var(--d0) + .1s)}
+  /* Depth (Depth.tsx): the photograph closes in as the chapter leaves, and leans away from the pointer. */
+  .ch-fig img{scale:calc(1.05 + var(--sy,0) * .09);translate:calc(var(--mx,0) * -12px) calc(var(--my,0) * -7px)}
+  .ch-title{translate:calc(var(--mx,0) * 7px) calc(var(--my,0) * 4px)}
+  .ch-side span{translate:0 calc(var(--sy,0) * 60px)}
+}
+@media (max-width:899px){
+  .ch{min-height:0}
+  .ch-body{padding:calc(var(--mast-h) + 22px) var(--gutter) 0}
+  .ch-main{max-width:none}
+  .ch-meta span{flex-basis:100%;padding-left:0;border-left:0;line-height:1.5}
+  .ch-title{font-size:min(12.4vw,9.6svh)}
+  .ch-line--in{padding-left:1em}
+  .ch-foot .ch-foot-far{margin-left:0;flex-basis:100%}
+  .ch-fig,.creed .ch-fig{position:relative;top:auto;right:auto;width:auto;margin:26px calc(var(--gutter) * -1) 0;aspect-ratio:4/5;-webkit-mask-image:none;mask-image:none}
+  .ch-fig img{object-position:50% 0}
+  .creed .ch-fig{aspect-ratio:5/4}
+  .creed .ch-fig::after{inset:0 0 auto;height:30%;background:linear-gradient(var(--ink),transparent)}
+  .ch-side{display:none}
+  .ch-strip{grid-template-columns:minmax(0,1fr);padding:8px var(--gutter)}
+  .ch-strip li+li{border-left:0;padding-left:0;border-top:1px solid var(--line)}
+  .ch-strip a{grid-template-columns:2.6rem minmax(0,1fr);gap:4px 10px;padding:18px 0;align-items:baseline}
+  .ch-strip-line{grid-column:2}
+  .ch-bar{grid-template-columns:1fr auto;padding:12px var(--gutter)}
+  .ch-bar>i{display:none}
+}
+
+/* Statement: a portrait in its own column, one long sentence that lights up word by word, and four figures. */
+.st{position:relative;z-index:1;padding:0 0 calc(clamp(84px,10vw,170px) + var(--sheet))}
+.st-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(20px,3vw,36px);padding:clamp(84px,10vw,130px) var(--rail) 0 var(--edge)}
+.st-kick{justify-content:space-between;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.st-fig{display:grid;gap:10px;align-content:start;margin:0}
+.st-fig img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 100%;background:var(--paper-2)}
+.st-fig figcaption{display:flex;justify-content:space-between;gap:12px;color:var(--mute)}
+.st-main{display:grid;gap:clamp(30px,5vw,56px);align-content:space-between;min-width:0}
+.st-text{font-size:clamp(1.9rem,7.4vw,3.4rem);line-height:1.1;letter-spacing:-.02em;text-wrap:pretty}
+.st-w{display:inline-block;transition:color .45s ease}
+.st-w--mk{font-style:italic}
+.st{--ghost:rgba(13,12,11,.2)}
+.st-text[data-live] .st-w:not(.st-w--mk):not(.is-lit){color:var(--ghost)}
+.st-text[data-live] .st-w--mk:not(.is-lit){color:var(--ghost)}
+.st-figs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line)}
+.st-figs li{display:grid;gap:8px;align-content:start;padding:14px 14px 16px 0}
+.st-figs b{font-size:clamp(2.6rem,11vw,4.6rem);line-height:.9;font-variant-numeric:lining-nums tabular-nums}
+.st-figs .mk{font-size:1em;line-height:.86}
+.st-figs .mono{color:var(--mute)}
+.st-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px var(--gutter);margin:clamp(60px,8vw,130px) var(--rail) 0 var(--edge);padding-top:22px;border-top:1px solid var(--line);font-size:clamp(1.02rem,1.25vw,1.24rem);line-height:1.5}
+.st-h{font-size:clamp(1.9rem,3.2vw,3.3rem);line-height:.92}
+.st-cols .btn{margin-top:18px}
+@media (min-width:900px){
+  .st-stage{grid-template-columns:auto minmax(0,1fr);column-gap:clamp(30px,4.6vw,80px);row-gap:clamp(16px,2.6svh,26px)}
+  .st-kick{grid-column:1/-1}
+  .st-fig{width:min(34vw,60svh)}
+  .st-text{font-size:clamp(2.2rem,3.9vw,4.6rem)}
+  .st-figs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .st-figs li+li{padding-left:16px;border-left:1px solid var(--line)}
+  .st-figs b{font-size:clamp(2.4rem,4.2vw,4.8rem)}
+}
+@media (min-width:900px) and (prefers-reduced-motion:no-preference){
+  /* Held in place while the sentence lights up a word at a time. */
+  .scrub:not(.reveal-fallback) .st-pin{height:calc(100svh + 95svh)}
+  .scrub:not(.reveal-fallback) .st-stage{position:sticky;top:0;height:100svh;grid-template-rows:auto minmax(0,1fr);padding:calc(var(--mast-h) + 26px) var(--rail) 30px var(--edge)}
+  .scrub:not(.reveal-fallback) .st-fig{width:min(34vw,calc((100svh - 206px) * .8))}
+  .scrub:not(.reveal-fallback) .st-text{font-size:min(3.9vw,7.6svh)}
+  .scrub:not(.reveal-fallback) .st-figs b{font-size:min(4.2vw,7.6svh)}
+}
+@media (max-width:820px){.st-cols{grid-template-columns:minmax(0,1fr)}}

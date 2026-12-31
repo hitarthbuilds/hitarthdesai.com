@@ -1,24 +1,22 @@
-import { signIn } from "../actions";
-import { Submit } from "../client";
+import { passkeyCount } from "@/lib/engine/passkeys";
+import { PasskeyDoor } from "../passkey";
 
 export const metadata = { title: "Sign in" };
+// Whether a passkey exists yet is read on every visit, never at build time.
+export const dynamic = "force-dynamic";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
-  const { err } = await searchParams;
+export default async function LoginPage() {
+  // Without a database the button still shows; pressing it says what is wrong.
+  const count = await passkeyCount().catch(() => 1);
   return (
     <main className="adm-center">
-      <form action={signIn} className="card adm-narrow">
-        <h1>Client outreach</h1>
-        <p>Sign in to see the companies it found and the emails it’s sending for you.</p>
-        {err && <div className="notice notice-bad">{err}</div>}
-        <label htmlFor="password">Password</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required autoFocus />
-        <div style={{ marginTop: 16 }}>
-          <Submit className="btn btn-primary btn-big" busy="Signing in…" style={{ width: "100%" }}>
-            Sign in
-          </Submit>
-        </div>
-      </form>
+      <section className="card adm-narrow">
+        <span className="adm-mark" aria-hidden="true">
+          H
+        </span>
+        <h1>Studio admin</h1>
+        <PasskeyDoor first={count === 0} />
+      </section>
     </main>
   );
 }

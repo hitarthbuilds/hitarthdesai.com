@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import { SubHeader } from "@/components/SubHeader";
 import { Words } from "@/components/Words";
 import { CaseReel } from "@/components/CaseReel";
+import { LIVE } from "@/content/live";
 import { PROJECTS, getProject } from "@/content/projects";
 import { PROFILE } from "@/content/profile";
+import { VoiceQuote } from "@/components/VoicesSection";
 import "@/styles/case.css";
 
 export const dynamicParams = false;
@@ -27,23 +29,28 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {
   const project = getProject((await params).slug);
   if (!project) notFound();
-  const i = PROJECTS.indexOf(project);
-  const prev = PROJECTS[(i - 1 + PROJECTS.length) % PROJECTS.length];
-  const next = PROJECTS[(i + 1) % PROJECTS.length];
+  // Previous and next walk the live sites, the ones the Work page lists. A case study that is not
+  // among them (i is -1) still has its page, and leads into the first of them.
+  const list = LIVE.map((l) => l.project);
+  const i = list.indexOf(project);
+  const prev = list[(Math.max(i, 0) - 1 + list.length) % list.length];
+  const next = list[(i + 1) % list.length];
   const shot = project.imageKind === "screenshot";
 
   const pad = (n: number) => String(n).padStart(2, "0");
   const len = (name: string) => Math.max(...name.split(" ").map((w) => w.length));
 
   return (
-    <div className="case-body">
-      <SubHeader back={{ href: "/#work", label: "Selected work" }} />
+    <div className="case-body" data-tone="dark">
+      <SubHeader back={{ href: "/work", label: "All work" }} />
       <main id="main" className="case-main">
         <section className="case-intro" aria-labelledby="case-title">
           <p className="case-meta" data-reveal="up">
-            <b>
-              {pad(i + 1)} / {pad(PROJECTS.length)}
-            </b>
+            {i >= 0 && (
+              <b>
+                {pad(i + 1)} / {pad(list.length)}
+              </b>
+            )}
             {project.category}
             <i aria-hidden="true">/</i>
             {project.field}
@@ -71,7 +78,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           </div>
         </section>
         <CaseReel src={project.image} alt={project.alt} shot={shot} />
-        <div className="case-notebook">
+        <div className="case-notebook sheet" data-tone="light">
           <aside className="case-facts" aria-label="Project information">
             <h2 data-reveal="up">Tools &amp; methods</h2>
             <ul data-reveal="up">
@@ -95,13 +102,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
                 </li>
               ))}
             </ol>
+            <VoiceQuote slug={project.slug} className="case-voice" />
           </section>
         </div>
       </main>
-      <footer className="case-footer">
+      <footer className="case-footer sheet" data-tone="night">
         <a className="case-next" href={`/projects/${next.slug}`} data-cursor="Next">
           <span className="case-next-kicker">
-            Next project <b>{pad(PROJECTS.indexOf(next) + 1)} / {pad(PROJECTS.length)}</b>
+            Next project <b>{pad(list.indexOf(next) + 1)} / {pad(list.length)}</b>
           </span>
           <strong className="case-next-name" style={{ "--len": len(next.name) } as React.CSSProperties}>
             {next.name}
@@ -137,7 +145,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
             "@type": "BreadcrumbList",
             itemListElement: [
               { "@type": "ListItem", position: 1, name: PROFILE.name, item: PROFILE.url },
-              { "@type": "ListItem", position: 2, name: "Selected work", item: `${PROFILE.url}/#work` },
+              { "@type": "ListItem", position: 2, name: "Work", item: `${PROFILE.url}/work` },
               { "@type": "ListItem", position: 3, name: project.name },
             ],
           }),

@@ -1,486 +1,218 @@
 import Link from "next/link";
+import { getPlan, type Advice, type Move, type Run } from "@/lib/advisor";
 import { q } from "@/lib/engine/db";
-import { aiProvider, badAnthropicKey } from "@/lib/engine/ai";
 import { inSendingWindow, sentInLastDay } from "@/lib/engine/engine";
 import { getHealth } from "@/lib/engine/health";
-import { gmailSetupProblem, senderAddress } from "@/lib/engine/mailer";
-import { rankerStatus } from "@/lib/engine/ranker";
-import { getSettings, type Settings } from "@/lib/engine/settings";
-import { finishEnquiry, runNow, sendTest, setPaused } from "../actions";
+import { gmailSetupProblem } from "@/lib/engine/mailer";
+import { getSettings } from "@/lib/engine/settings";
+import { addPayment, finishEnquiry, laterAdvice, loseEnquiry, repeatPayment, runNow, setPaused } from "../actions";
 import { Submit } from "../client";
-import { FitPill, Flash, MailCheck, StatusPill, ago, istHour, rupees, when } from "../ui";
+import { Flash, Goal, ago, rupees } from "../ui";
 
-export const metadata = { title: "Home" };
-/** "Check now" runs the whole engine inside this page's server action. */
+export const metadata = { title: "Next" };
+/** "Look now" runs the whole engine inside this page's server action. */
 export const maxDuration = 300;
 
-type Run = { id: string; started_at: string; summary: string | null; error: string | null };
-const VERCEL_ENV = "https://vercel.com/hitarthbuilds-projects/hitarthdesai-forged/settings/environment-variables";
-const ext = { target: "_blank", rel: "noreferrer" } as const;
-type Upcoming = { lead_id: string; company: string; step: number; send_after: string };
-type Fit = {
-  id: string;
-  company: string;
-  score: number;
-  status: string;
-  reason: string | null;
-  contact_email: string | null;
-  email_check: string | null;
-  email_check_note: string | null;
-  subject: string | null;
+/** What each suggested step's button runs. */
+const RUN: Record<Run, (form: FormData) => Promise<void>> = {
+  "sending-on": setPaused,
+  "check-now": runNow,
+  answered: finishEnquiry,
+  "no-deal": loseEnquiry,
+  "paid-again": repeatPayment,
 };
-const STEP = ["First email", "Follow-up 1", "Follow-up 2"];
+/** Steps shown before the rest fold away. */
+const SHOWN = 7;
 
-function nextWindow(settings: Settings) {
-  const start = new Date();
-  start.setUTCMinutes(0, 0, 0);
-  for (let i = 1; i < 24 * 8; i++) {
-    const t = new Date(start.getTime() + i * 3_600_000);
-    if (inSendingWindow(settings, t)) return t;
+/** Expected rupees, rounded so it reads as the estimate it is. */
+function about(n: number) {
+  const step = n >= 100_000 ? 10_000 : n >= 10_000 ? 1_000 : 100;
+  return rupees(Math.round(n / step) * step);
+}
+
+function Button({ move, tone }: { move: Move; tone: string }) {
+  if (move.type === "link") {
+    return move.out ? (
+      <a className={tone} href={move.href} target="_blank" rel="noreferrer">
+        {move.label}
+      </a>
+    ) : (
+      <Link className={tone} href={move.href}>
+        {move.label}
+      </Link>
+    );
   }
-  return null;
+  return (
+    <form action={RUN[move.run]}>
+      {Object.entries(move.fields ?? {}).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <input type="hidden" name="back" value="/admin" />
+      <Submit className={tone} busy={move.busy}>
+        {move.label}
+      </Submit>
+    </form>
+  );
+}
+
+function Step({ advice, rank, first }: { advice: Advice; rank: number; first?: boolean }) {
+  const worth = advice.expected != null && advice.expected >= 500 ? advice.expected : null;
+  return (
+    <li className={first ? "step step-first" : "step"}>
+      <span className="step-n" aria-hidden="true">
+        {String(rank).padStart(2, "0")}
+      </span>
+      <div className="step-what">
+        <h2>{advice.title}</h2>
+        <p>{advice.why}</p>
+      </div>
+      {worth != null && (
+        <p className="step-worth" title={advice.chance == null ? "What it is expected to bring" : `${Math.round(advice.chance * 100)}% chance, priced over twelve months`}>
+          <span>worth about</span>
+          <b>{about(worth)}</b>
+        </p>
+      )}
+      {advice.body &&
+        (first ? (
+          <blockquote className="step-body">{advice.body}</blockquote>
+        ) : (
+          <details className="step-read">
+            <summary>Read it</summary>
+            <blockquote className="step-body">{advice.body}</blockquote>
+          </details>
+        ))}
+      <div className="step-moves">
+        {advice.moves.map((move, i) => (
+          <Button key={move.label} move={move} tone={i > 0 ? "btn" : first ? "btn btn-go btn-big" : "btn btn-primary"} />
+        ))}
+        {advice.paid && (
+          <details className="step-paid">
+            <summary className="btn">They paid</summary>
+            <form action={addPayment}>
+              {advice.paid.lead && <input type="hidden" name="lead" value={advice.paid.lead} />}
+              {advice.paid.enquiry && <input type="hidden" name="enquiry" value={advice.paid.enquiry} />}
+              <input type="hidden" name="back" value="/admin" />
+              <input type="text" inputMode="numeric" name="amount" aria-label="Amount in rupees" placeholder="Amount in ₹" required />
+              <label className="check">
+                <input type="checkbox" name="retainer" />
+                <span>Monthly retainer</span>
+              </label>
+              <Submit className="btn btn-primary" busy="Adding…">
+                Add
+              </Submit>
+            </form>
+          </details>
+        )}
+        <form action={laterAdvice} className="step-later">
+          <input type="hidden" name="key" value={advice.key} />
+          <input type="hidden" name="days" value={advice.later} />
+          <Submit className="btn btn-quiet" busy="Hiding…" title={`Hide for ${advice.later} ${advice.later === 1 ? "day" : "days"}`}>
+            Later
+          </Submit>
+        </form>
+      </div>
+    </li>
+  );
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { ok, err } = await searchParams;
-  const [settings, [n], sentToday, runs, replies, upcoming, [{ drafts }], aiHealth, gmailHealth, fits, [income], ranker, enquiries] = await Promise.all([
+  const [plan, settings, sentToday, gmailHealth, [lastRun]] = await Promise.all([
+    getPlan(),
     getSettings(),
-    q<Record<string, number>>(
-      `select count(*)::int as found,
-              count(*) filter (where qualified_at is not null)::int as checked,
-              count(*) filter (where status in ('ready', 'queued', 'no_contact', 'contacted', 'done', 'replied', 'bounced', 'unsubscribed'))::int as good,
-              count(*) filter (where contact_email is not null and status in ('ready', 'queued', 'contacted', 'done', 'replied', 'bounced', 'unsubscribed'))::int as with_email,
-              count(*) filter (where status in ('contacted', 'done', 'replied', 'bounced', 'unsubscribed'))::int as emailed,
-              count(*) filter (where status = 'replied')::int as replied,
-              count(*) filter (where status = 'ready')::int as ready,
-              count(*) filter (where status = 'no_contact')::int as no_email,
-              count(*) filter (where status = 'new')::int as unchecked
-       from leads`,
-    ),
     sentInLastDay(),
-    q<Run>(`select id, started_at, summary, error from runs where coalesce(summary, '') <> '' or error is not null order by started_at desc limit 10`),
-    q<{ id: string; company: string; contact_email: string | null; updated_at: string }>(
-      `select id, company, contact_email, updated_at from leads where status = 'replied' order by updated_at desc limit 6`,
-    ),
-    q<Upcoming>(
-      `select e.lead_id, l.company, e.step, e.send_after from emails e join leads l on l.id = e.lead_id
-       where e.status = 'scheduled' and e.send_after < 'infinity' and l.status in ('queued', 'contacted')
-       order by e.send_after limit 6`,
-    ),
-    q<{ drafts: number }>(`select count(*)::int as drafts from emails`),
-    getHealth("ai"),
     getHealth("gmail"),
-    q<Fit>(
-      `select l.id, l.company, l.score, l.status, l.reason, l.contact_email, l.email_check, l.email_check_note, e.subject
-       from leads l left join emails e on e.lead_id = l.id and e.step = 0
-       where l.qualified_at is not null and l.status in ('ready', 'queued', 'no_contact', 'bad_email', 'contacted', 'done', 'replied')
-       order by l.qualified_at desc
-       limit 6`,
-    ),
-    q<{ month: number; total: number; clients: number }>(
-      `select coalesce(sum(amount) filter (where date_trunc('month', paid_at at time zone 'Asia/Kolkata') = date_trunc('month', now() at time zone 'Asia/Kolkata')), 0)::float8 as month,
-              coalesce(sum(amount), 0)::float8 as total,
-              count(distinct lead_id)::int as clients
-       from payments`,
-    ),
-    rankerStatus(),
-    q<{ id: string; name: string; email: string; message: string; budget: string | null; country: string | null; page: string | null; created_at: string }>(
-      `select * from enquiries where not done order by created_at desc limit 20`,
+    q<{ started_at: string; summary: string | null; error: string | null }>(
+      `select started_at, summary, error from runs where coalesce(summary, '') <> '' or error is not null order by started_at desc limit 1`,
     ),
   ]);
-
-  const remaining = Math.max(0, settings.monthlyGoal - income.month);
-  const perClient = income.clients ? income.total / income.clients : 25_000;
-  const clientsNeeded = Math.ceil(remaining / perClient);
-
-  const sender = senderAddress() || "your Gmail";
-  const claude = aiProvider() === "claude";
-  const aiProblem = aiHealth && !aiHealth.ok ? aiHealth : null;
-  const gmailSetup = gmailSetupProblem();
-  const gmailProblem = gmailSetup ?? (gmailHealth && !gmailHealth.ok ? gmailHealth.message : null);
-  const gmail = !gmailProblem;
-  const open = inSendingWindow(settings);
-  const next = open ? null : nextWindow(settings);
-  const hours = `${istHour(settings.windowStartUtc)} and ${istHour(settings.windowEndUtc)}`;
-  const setup = [
-    {
-      done: !aiProblem || !claude,
-      title: "AI reads the job posts and writes your emails.",
-      body: (
-        <>
-          {aiProblem && (
-            <span className="bad-text">
-              {aiProblem.message}
-              {aiProblem.link && (
-                <>
-                  {" "}
-                  <a href={aiProblem.link} {...ext}>
-                    Fix it
-                  </a>
-                  .
-                </>
-              )}{" "}
-            </span>
-          )}
-          {claude ? (
-            "Using Claude with your Anthropic key, including web searches for addresses a post doesn’t give."
-          ) : (
-            <>
-              Using a free AI (Pollinations). No key or card needed; it reads about one post a minute, up to {settings.draftsPerDay} a day.
-              {badAnthropicKey() && " The ANTHROPIC_API_KEY in Vercel isn’t an Anthropic key (those start with sk-ant-), so it’s ignored."} Optional
-              later: an Anthropic key in Vercel as <code>ANTHROPIC_API_KEY</code> switches to Claude for better emails.
-            </>
-          )}
-        </>
-      ),
-    },
-    {
-      done: gmail,
-      title: `Connect Gmail. Emails go out from ${sender}.`,
-      body: gmail ? (
-        "Connected. Replies and bounces are read from the same inbox."
-      ) : (
-        <>
-          <span className="bad-text">{gmailProblem}</span> To fix it: turn on{" "}
-          <a href="https://myaccount.google.com/signinoptions/twosv" {...ext}>
-            2-Step Verification
-          </a>{" "}
-          for {sender}, create an{" "}
-          <a href="https://myaccount.google.com/apppasswords" {...ext}>
-            app password
-          </a>{" "}
-          (any name, e.g. “website”), then in{" "}
-          <a href={VERCEL_ENV} {...ext}>
-            Vercel’s environment variables
-          </a>{" "}
-          edit <code>GMAIL_APP_PASSWORD</code>, paste the 16 letters, save, and redeploy.
-        </>
-      ),
-      action: gmail ? (
-        <form action={sendTest}>
-          <Submit className="btn" busy="Sending…">
-            Send me a test email
-          </Submit>
-        </form>
-      ) : null,
-    },
-    {
-      done: drafts > 0,
-      title: "Read a few of the emails it wrote.",
-      body: "Open Good fits and read what it would send. Edit any of them, or change what it says about you in Settings → Your offer.",
-      action: drafts > 0 ? (
-        <Link className="btn" href="/admin/leads?group=good">
-          See good fits
-        </Link>
-      ) : null,
-    },
-    {
-      done: !settings.paused,
-      title: "Turn sending on.",
-      body: `It starts slowly: at most ${settings.perRun} emails every 15 minutes and ${settings.dailyCap} a day.`,
-    },
-  ];
-  const setupLeft = setup.filter((s) => !s.done).length;
-
-  const funnel = [
-    { n: n.found, title: "Found", text: "job posts from 5 job boards", href: "/admin/leads" },
-    { n: n.checked, title: "Checked", text: "the AI read them against your résumé", href: "/admin/leads?group=notfit" },
-    { n: n.good, title: "Good fit", text: `scored ${settings.minScore}+ out of 100`, href: "/admin/leads?group=good" },
-    { n: n.with_email, title: "Email found", text: "an address they published", href: "/admin/leads?group=good" },
-    { n: n.emailed, title: "Emailed", text: "first email sent", href: "/admin/leads?group=emailed" },
-    { n: n.replied, title: "Replied", text: "they wrote back", href: "/admin/leads?group=replied", hot: n.replied > 0 },
-  ];
+  const gmail = !gmailSetupProblem() && gmailHealth?.ok !== false;
+  const { advice, money, learned } = plan;
+  const today = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
 
   return (
     <>
-      <div className="adm-intro">
-        <h1>Client outreach</h1>
-        <p>
-          Finds companies outside India that are hiring developers for websites, SaaS, apps or AI, has an AI write each one a short email from you, and sends it from {sender}. When
-          someone replies, it stops following up and the reply is in your Gmail.
-        </p>
-      </div>
+      <header className="now-head">
+        <div>
+          <p className="eyebrow">{today}</p>
+          <h1>
+            {advice.length ? (
+              <>
+                Do this next
+              </>
+            ) : (
+              <>
+                All clear
+              </>
+            )}
+          </h1>
+        </div>
+        <Link href="/admin/income" className="goal-link" aria-label="Open income">
+          <Goal money={money} />
+        </Link>
+      </header>
 
       <div className="stack">
         <Flash ok={ok} err={err} />
 
-        {enquiries.length > 0 && (
-          <section className="card" style={{ borderColor: "#bfe5cc" }}>
-            <div className="card-head">
-              <h2>
-                {enquiries.length} project {enquiries.length === 1 ? "enquiry" : "enquiries"} to answer
-              </h2>
-              <p>Sent from the form on your site.</p>
-            </div>
-            <ul className="fits">
-              {enquiries.map((e) => (
-                <li key={e.id}>
-                  <div className="fit-top">
-                    <strong>{e.name}</strong>
-                    <span className="small muted">{[e.country, e.budget, ago(e.created_at)].filter(Boolean).join(" · ")}</span>
-                  </div>
-                  <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "6px 0" }}>{e.message}</p>
-                  {e.page && <p className="small muted">Came from {e.page}</p>}
-                  <div className="btn-row" style={{ marginTop: 8 }}>
-                    <a className="btn btn-primary" href={`mailto:${encodeURIComponent(e.email)}?subject=${encodeURIComponent("Your project")}`}>
-                      Reply to {e.email}
-                    </a>
-                    <form action={finishEnquiry}>
-                      <input type="hidden" name="id" value={e.id} />
-                      <Submit className="btn" busy="Saving…">
-                        Answered
-                      </Submit>
-                    </form>
-                  </div>
-                </li>
+        {advice.length > 0 ? (
+          <ol className="steps-next">
+            {advice.slice(0, SHOWN).map((a, i) => (
+              <Step key={a.key} advice={a} rank={i + 1} first={i === 0} />
+            ))}
+          </ol>
+        ) : (
+          <p className="card empty">Nothing needs you right now.</p>
+        )}
+        {advice.length > SHOWN && (
+          <details className="steps-more">
+            <summary>{advice.length - SHOWN} more</summary>
+            <ol className="steps-next">
+              {advice.slice(SHOWN).map((a, i) => (
+                <Step key={a.key} advice={a} rank={SHOWN + i + 1} />
               ))}
-            </ul>
-          </section>
+            </ol>
+          </details>
         )}
 
-        <section className={`switch ${settings.paused ? "off" : "on"}`}>
-          <div className="switch-state">
-            <span className="dot" />
-            <div>
-              <h2>{settings.paused ? "Sending is off" : "Sending is on"}</h2>
-              {settings.paused ? (
-                <p>Nothing gets emailed. It still finds companies and writes drafts, so you can read them before you switch it on.</p>
-              ) : (
-                <p>
-                  Up to {settings.dailyCap} emails a day{settings.weekdaysOnly ? ", Monday to Friday" : ""}, between {hours} India time, when the US and Europe
-                  are at work. {open ? "The window is open now." : next ? `Next window opens ${when(next)}.` : ""} Sent in the last 24 hours: {sentToday}.
-                </p>
+        <section className={`engine ${settings.paused ? "off" : "on"}`} aria-label="Sending">
+          <span className="dot" aria-hidden="true" />
+          <div className="engine-what">
+            <h2>{settings.paused ? "Sending is off" : "Sending is on"}</h2>
+            <p>
+              {settings.paused ? "" : `${sentToday} of ${settings.dailyCap} sent today${inSendingWindow(settings) ? "" : " · outside sending hours"}`}
+              {lastRun && (
+                <>
+                  {settings.paused ? "" : " · "}
+                  {ago(lastRun.started_at)}: {lastRun.error ? <span className="bad-text">{lastRun.error}</span> : lastRun.summary}
+                </>
               )}
-            </div>
+            </p>
           </div>
+          <form action={runNow}>
+            <Submit className="btn" busy="Looking… this can take a few minutes">
+              Look for companies now
+            </Submit>
+          </form>
           <form action={setPaused}>
             <input type="hidden" name="paused" value={settings.paused ? "0" : "1"} />
             {settings.paused ? (
-              <>
-                <Submit className="btn btn-go btn-big" busy="Turning on…" disabled={!gmail}>
-                  Turn sending on
-                </Submit>
-                {!gmail && <p className="small muted" style={{ marginTop: 6, textAlign: "center" }}>Connect Gmail first (step 2)</p>}
-              </>
+              <Submit className="btn btn-primary" busy="Turning on…" disabled={!gmail} title={gmail ? undefined : "Connect Gmail first"}>
+                Turn sending on
+              </Submit>
             ) : (
-              <Submit className="btn btn-big" busy="Turning off…">
+              <Submit className="btn" busy="Turning off…">
                 Turn sending off
               </Submit>
             )}
           </form>
         </section>
 
-        {setupLeft > 0 && (
-          <section className="card">
-            <div className="card-head">
-              <h2>Get it running</h2>
-              <p>
-                {setup.length - setupLeft} of {setup.length} done
-              </p>
-            </div>
-            <ol className="steps">
-              {setup.map((s, i) => (
-                <li key={s.title} className={s.done ? "done" : ""}>
-                  <span className="tick">{s.done ? "✓" : i + 1}</span>
-                  <div>
-                    <h3>{s.title}</h3>
-                    <p>{s.body}</p>
-                  </div>
-                  <div>{s.action}</div>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        <section className="card">
-          <div className="card-head">
-            <h2>
-              {rupees(income.month)} of {rupees(settings.monthlyGoal)} this month
-            </h2>
-            <Link href="/admin/settings" className="small">
-              Change goal
-            </Link>
-          </div>
-          <div className="goal" role="progressbar" aria-label="Income goal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((income.month / settings.monthlyGoal) * 100))}>
-            <i style={{ width: `${Math.min(100, (income.month / settings.monthlyGoal) * 100)}%` }} />
-          </div>
-          <p className="small" style={{ marginTop: 10, color: "var(--ink2)" }}>
-            {remaining === 0
-              ? "Goal reached."
-              : income.clients
-                ? `${rupees(remaining)} to go: about ${clientsNeeded} more client${clientsNeeded === 1 ? "" : "s"} at your average of ${rupees(perClient)} each. So far ${n.emailed} emailed, ${n.replied} replied, ${income.clients} paid.`
-                : `${rupees(remaining)} to go. If a project pays ${rupees(perClient)}, that’s ${clientsNeeded} projects. When someone pays, add it on their company page and this uses your real numbers.`}
-          </p>
-          <p className="small muted" style={{ marginTop: 6 }}>
-            {ranker}
-          </p>
-        </section>
-
-        <section className="card">
-          <div className="card-head">
-            <h2>Your pipeline</h2>
-            <p>Click a step to see those companies.</p>
-          </div>
-          <div className="funnel">
-            {funnel.map((f) => (
-              <Link key={f.title} href={f.href} className={f.hot ? "hot" : ""}>
-                <b>{f.n}</b>
-                <strong>{f.title}</strong>
-                <span>{f.text}</span>
-              </Link>
-            ))}
-          </div>
-          {n.unchecked > 0 && (
-            <p className="muted small" style={{ marginTop: 12 }}>
-              {n.unchecked} more {n.unchecked === 1 ? "post is" : "posts are"} waiting for the AI (it reads up to {settings.draftsPerDay} a day).
-            </p>
-          )}
-        </section>
-
-        <section className="card">
-          <div className="card-head">
-            <h2>Newest good fits</h2>
-            <Link href="/admin/leads?group=good" className="small">
-              All good fits
-            </Link>
-          </div>
-          <ul className="fits">
-            {fits.map((f) => (
-              <li key={f.id}>
-                <div className="fit-top">
-                  <Link href={`/admin/leads/${f.id}`}>
-                    <strong>{f.company}</strong>
-                  </Link>
-                  <span className="btn-row">
-                    <FitPill score={f.score} />
-                    <StatusPill status={f.status} />
-                  </span>
-                </div>
-                <div className="fit-mail">
-                  {f.subject && <>“{f.subject}” to </>}
-                  {f.contact_email ? (
-                    <>
-                      {f.contact_email}
-                      <MailCheck state={f.email_check} note={f.email_check_note} />
-                    </>
-                  ) : (
-                    <span className="muted">no email address found</span>
-                  )}
-                </div>
-                {f.reason && <div className="fit-why">{f.reason}</div>}
-              </li>
-            ))}
-            {fits.length === 0 && <li className="empty">None yet. They show up here as the AI reads job posts.</li>}
-          </ul>
-        </section>
-
-        <div className="grid2">
-          <section className="card">
-            <div className="card-head">
-              <h2>Needs you</h2>
-            </div>
-            <ul className="rows">
-              {replies.map((lead) => (
-                <li key={lead.id}>
-                  <div className="grow">
-                    <Link href={`/admin/leads/${lead.id}`}>
-                      <strong>{lead.company}</strong>
-                    </Link>{" "}
-                    replied <span className="muted small">{ago(lead.updated_at)}</span>
-                  </div>
-                  {lead.contact_email && (
-                    <a
-                      className="btn"
-                      href={`https://mail.google.com/mail/u/?authuser=${encodeURIComponent(sender)}#search/${encodeURIComponent(`from:${lead.contact_email}`)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Answer in Gmail
-                    </a>
-                  )}
-                </li>
-              ))}
-              {!settings.autoQueue && n.ready > 0 && (
-                <li>
-                  <div className="grow">
-                    <strong>{n.ready}</strong> email{n.ready === 1 ? " is" : "s are"} waiting for your OK.
-                  </div>
-                  <Link className="btn" href="/admin/leads?group=good">
-                    Review
-                  </Link>
-                </li>
-              )}
-              {n.no_email > 0 && (
-                <li>
-                  <div className="grow">
-                    <strong>{n.no_email}</strong> good fit{n.no_email === 1 ? " has" : "s have"} no email address. If you find one, add it and press Send.
-                  </div>
-                  <Link className="btn" href="/admin/leads?group=good">
-                    Look
-                  </Link>
-                </li>
-              )}
-              {replies.length === 0 && n.no_email === 0 && (settings.autoQueue || n.ready === 0) && (
-                <li className="empty">Nothing right now. Replies will show up here.</li>
-              )}
-            </ul>
-          </section>
-
-          <section className="card">
-            <div className="card-head">
-              <h2>Going out next</h2>
-              <Link href="/admin/outbox" className="small">
-                All emails
-              </Link>
-            </div>
-            {settings.paused && upcoming.length > 0 && <p className="muted small">Sending is off, so these are on hold.</p>}
-            <ul className="rows">
-              {upcoming.map((e) => (
-                <li key={`${e.lead_id}-${e.step}`}>
-                  <div className="grow">
-                    <Link href={`/admin/leads/${e.lead_id}`}>{e.company}</Link> <span className="muted small">· {STEP[e.step]}</span>
-                  </div>
-                  <span className="small muted">{new Date(e.send_after).getTime() <= Date.now() ? "next window" : when(e.send_after)}</span>
-                </li>
-              ))}
-              {upcoming.length === 0 && <li className="empty">Nothing lined up yet.</li>}
-            </ul>
-          </section>
-        </div>
-
-        <section className="card">
-          <div className="card-head">
-            <div>
-              <h2>What it’s been doing</h2>
-              <p className="muted small">It runs by itself every 15 minutes and looks for new job posts twice a day.</p>
-            </div>
-            <form action={runNow}>
-              <Submit className="btn" busy="Checking… this can take a few minutes">
-                Check for new companies now
-              </Submit>
-            </form>
-          </div>
-          <ul className="feed">
-            {runs.map((run) => (
-              <li key={run.id}>
-                <time>{ago(run.started_at)}</time>
-                <div>
-                  {run.summary}
-                  {run.error && <div style={{ color: "var(--bad)" }}>{run.error}</div>}
-                </div>
-              </li>
-            ))}
-            {runs.length === 0 && <li className="empty">Nothing yet.</li>}
-          </ul>
-        </section>
-
-        {(!process.env.ENGINE_SECRET || !process.env.CRON_SECRET) && (
-          <div className="notice notice-warn small">
-            Server setup isn’t finished: {[!process.env.ENGINE_SECRET && "ENGINE_SECRET", !process.env.CRON_SECRET && "CRON_SECRET"].filter(Boolean).join(" and ")}{" "}
-            missing in Vercel.
-          </div>
-        )}
+        <p className="model-note">
+          Ordered by the money each step is expected to bring. Learned from {learned.emailed} emailed {learned.emailed === 1 ? "company" : "companies"} ({learned.replies}{" "}
+          {learned.replies === 1 ? "reply" : "replies"}), {learned.enquiriesClosed} closed {learned.enquiriesClosed === 1 ? "enquiry" : "enquiries"} and {learned.clients} paying{" "}
+          {learned.clients === 1 ? "client" : "clients"}. <Link href="/admin/analytics?view=model">Check it</Link>
+        </p>
       </div>
     </>
   );

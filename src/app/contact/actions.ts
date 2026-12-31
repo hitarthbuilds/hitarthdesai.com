@@ -25,7 +25,8 @@ export async function sendEnquiry(_: EnquiryState, form: FormData): Promise<Enqu
   if (values.message.length < 10) return fail("Please say a little more about what you need.");
 
   const from = line("page", 200);
-  const page = /^\/[\w/-]*$/.test(from) ? from : null;
+  // Where on the site they pressed the button: a page's path, or the label its button carries (plan:landing-page, service:saas, pitch).
+  const page = /^\/[\w/-]*$/.test(from) || /^[a-z]+(:[\w,;=-]*)?$/.test(from) ? from.slice(0, 80) : null;
   const code = (await headers()).get("x-vercel-ip-country") ?? "";
   const country = /^[A-Z]{2}$/.test(code) ? (new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code) : null;
 
@@ -46,7 +47,7 @@ export async function sendEnquiry(_: EnquiryState, form: FormData): Promise<Enqu
   // It's saved and shows in /admin, so a mail problem mustn't look like a failure to the sender.
   if (hasGmail()) {
     try {
-      const details = [`From: ${values.name} <${values.email}>`, country && `Country: ${country}`, values.budget && `Budget or timeline: ${values.budget}`, page && `Was reading: ${page}`];
+      const details = [`From: ${values.name} <${values.email}>`, country && `Country: ${country}`, values.budget && `Budget or timeline: ${values.budget}`, page && `Came from: ${page}`];
       await notifyOwner(
         `Project enquiry from ${values.name}${country ? ` (${country})` : ""}`,
         `${details.filter(Boolean).join("\n")}\n\n${values.message}\n\nReply to this email to answer them.`,
