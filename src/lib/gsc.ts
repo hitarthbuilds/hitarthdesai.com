@@ -42,8 +42,25 @@ export function siteForm(value: string): string | null {
   return text.endsWith("/") ? text : `${text}/`;
 }
 
-/** The property the panel reads, in Search Console's form where it has one. */
+/** The property the panel asks for first, in Search Console's form where it has one. */
 export const gscSite = () => siteForm(gscSiteAsked()) ?? gscSiteAsked();
+
+/** Where this site's property may be filed when GSC_SITE_URL doesn't say: as a domain, or as its address. */
+const OWN_SITES = [DEFAULT_SITE, "https://hitarthdesai.com/", "https://www.hitarthdesai.com/"];
+
+/**
+ * The property the reports are read from. GSC_SITE_URL decides when it is set. Without it, the first
+ * of this site's possible properties that the service account can read: Search Console files one
+ * site as a domain or as an address, and only the owner knows which was verified.
+ */
+export async function gscSiteInUse(): Promise<string> {
+  if ((process.env.GSC_SITE_URL ?? "").trim()) return gscSite();
+  const sites = await remember("sites", 600, loadSites);
+  // Google not answering is no reason to settle on the default for ten minutes.
+  if (sites === null) cache.delete("sites");
+  const readable = new Set((sites ?? []).filter((entry) => entry.siteUrl && entry.permissionLevel !== "siteUnverifiedUser").map((entry) => entry.siteUrl as string));
+  return OWN_SITES.find((site) => readable.has(site)) ?? DEFAULT_SITE;
+}
 
 /** The site's own host, so its pages can be shown as paths. */
 export function siteHost(site: string) {
@@ -184,8 +201,8 @@ async function loadSites(): Promise<SiteEntry[] | null> {
 
 async function call<T>(path: string, body?: object): Promise<T> {
   const asked = gscSiteAsked();
-  const site = siteForm(asked);
-  if (!site) throw new GscError("site", `GSC_SITE_URL is set to “${asked}”, which isn't how Search Console names a property.`, { site: asked });
+  if (!siteForm(asked)) throw new GscError("site", `GSC_SITE_URL is set to “${asked}”, which isn't how Search Console names a property.`, { site: asked });
+  const site = await gscSiteInUse();
   const res = await fetch(`${API}/sites/${encodeURIComponent(site)}/${path}`, {
     method: body ? "POST" : "GET",
     headers: { Authorization: `Bearer ${await accessToken()}`, ...(body ? { "Content-Type": "application/json" } : {}) },
@@ -549,11 +566,11 @@ async function loadQueries(): Promise<Queries> {
       () => null,
     ),
   ]);
-  return readQueries({ now, before, pairs, totals, span, host: siteHost(gscSite()) });
+  return readQueries({ now, before, pairs, totals, span, host: siteHost(await gscSiteInUse()) });
 }
 
 async function loadPages(): Promise<Pages> {
-  return readPages(await ask(windows().now, ["page"], 1000), siteHost(gscSite()));
+  return readPages(await ask(windows().now, ["page"], 1000), siteHost(await gscSiteInUse()));
 }
 
 async function loadPlaces(): Promise<Places> {
