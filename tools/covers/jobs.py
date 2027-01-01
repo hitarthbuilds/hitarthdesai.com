@@ -58,6 +58,7 @@ notes=[
  job("returned-item-cost-back-on-shelf-seerflow",16,INK,(R,E),az=-.3),
  job("unknown-is-not-zero-cash-forecast-seerflow",9,CHALK,az=.82,el=.26),
  job("ask-the-last-payout-money-owed-seerflow",11,PEACH,az=.3),
+ job("killed-mid-sync-page-cursor-seerflow",16,PEACH,az=-.5),
 ]
 for j in notes: j["kind"]="note"
 proj=[

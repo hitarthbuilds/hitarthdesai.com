@@ -35,6 +35,7 @@ export const COVER_ALT: Record<string, string> = {
   "zero-round-trip-extraction-noisy-llm-ocr-output": "A steel block with a shaped pocket and the matching piece lifted out of it, banded in red and black.",
   "same-name-older-rule-calculation-version-seerflow": "A twisted square steel bar resting on two black blocks, with a band of red.",
   "settled-statuses-allowlist-seerflow": "A steel stencil plate with shapes cut out of it, a steel ball resting in one and one end lacquered red.",
+  "killed-mid-sync-page-cursor-seerflow": "Thin steel plates fanned open like pages, two of them edged in red.",
   "handful-of-fields-whole-rows-memory-seerflow": "A grid of steel cubes with one lifted out and turned, a corner of the grid lacquered red.",
   "msgspec-pydantic-dataclasses-llm-validation": "Three stacks of steel discs, three, five and eight high, with red discs among them.",
   "returned-item-cost-back-on-shelf-seerflow": "Thin steel plates fanned open like pages, one edged in red.",
