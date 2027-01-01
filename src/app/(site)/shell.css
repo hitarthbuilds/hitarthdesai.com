@@ -332,3 +332,21 @@ html.is-traveling body {
     transition: none !important;
   }
 }
+
+/* Under the line: the hire sheets and the cost guides, one click from every page. */
+.foot__more {
+  flex-basis: 100%;
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(245, 245, 240, 0.14);
+}
+.foot__more p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.foot__more b {
+  font-weight: 500;
+  color: var(--bone);
+}

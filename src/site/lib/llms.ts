@@ -3,6 +3,8 @@ import { PROFILE } from "@/content/profile";
 import { getPost, getPosts } from "@/lib/posts";
 import { ABOUT_QA, PRICING_QA, SYSTEMS_QA } from "./answers";
 import { cases } from "./cases";
+import { costs } from "./cost";
+import { HIRE_QA, hires } from "./hire";
 import { abs } from "./seo";
 import { systems } from "./site";
 
@@ -30,7 +32,27 @@ const pagesList = () => `## Pages
 - [Systems](${abs("/systems")}): the AI layer and his open-source tools
 - [Field notes](${abs("/blog")}): writing on production AI systems ([RSS](${abs("/rss.xml")}))
 - [About](${abs("/about")}): background, education and what he does outside engineering
-- [Contact](${abs("/contact")}): the enquiry form`;
+- [Contact](${abs("/contact")}): the enquiry form
+- [Hire](${abs("/hire")}): every role he can be hired for, and how a project starts`;
+
+/* The hire sheets and the cost guides: the questions a buyer asks, each with a page that answers it. */
+const hiring = (full: boolean) =>
+  `## Hiring Hitarth Desai\n\n${hires
+    .map((h) => {
+      const head = `- [${h.title}](${abs(`/hire/${h.slug}`)}): ${h.desc}`;
+      if (!full) return head;
+      return `${head}\n${h.scopes.map((s) => `  - ${s.name}: ${s.text}`).join("\n")}\n${h.prices.map((p) => `  - ${p.what}: ${p.price} (${p.fixed ? "fixed" : "indicative starting point"}, ${p.time})`).join("\n")}`;
+    })
+    .join("\n")}`;
+
+const costing = (full: boolean) =>
+  `## What things cost\n\nThese are Hitarth Desai's own prices, not market averages. Only the landing page and the care plan are fixed; every other figure is an indicative starting point.\n\n${costs
+    .map((c) => {
+      const head = `- [${c.h1}](${abs(`/cost/${c.slug}`)}): ${c.answer.replace(/ with me\b/g, " with Hitarth Desai")}`;
+      if (!full) return head;
+      return `${head}\n${c.rows.map((r) => `  - ${r.what}: ${r.price} (${r.fixed ? "fixed" : "indicative starting point"}, ${r.time})`).join("\n")}`;
+    })
+    .join("\n")}`;
 
 const work = (full: boolean) =>
   `## Client work\n\n${cases
@@ -50,6 +72,8 @@ export function llmsIndex() {
   return [
     ABOUT,
     pagesList(),
+    hiring(false),
+    costing(false),
     work(false),
     tools(),
     `## Field notes\n\n${posts.map((p) => `- [${p.title}](${abs(`/blog/${p.slug}`)}) (${p.date}): ${p.excerpt ?? p.description}`).join("\n")}`,
@@ -71,6 +95,10 @@ export function llmsFull() {
     `## About ${PROFILE.name}\n\n${qa(ABOUT_QA)}`,
     `## Pricing and how a project works\n\n${qa(PRICING_QA)}`,
     `## AI systems\n\n${qa(SYSTEMS_QA)}`,
+    hiring(true),
+    `### Questions asked before hiring\n\n${qa([...HIRE_QA, ...hires.flatMap((h) => h.qa)])}`,
+    costing(true),
+    `### Questions asked about price\n\n${qa(costs.flatMap((c) => c.qa))}`,
     work(true),
     tools(),
     `## Field notes, in full\n\n${notes}`,

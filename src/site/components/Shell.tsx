@@ -83,6 +83,26 @@ function cover(layer: HTMLElement, r: Route, at: At) {
       const el = piece(layer, { left: "-40%", top: "0", width: "180%", height: "100%", background: r.color });
       return tl.fromTo(el, { xPercent: -105, skewX: -18 }, { xPercent: 0, skewX: -18, duration: 0.75, ease: "expo.inOut" });
     }
+    case "grid": {
+      // Squares of drawing paper, filled in outwards from the click.
+      const cols = W > 900 ? 10 : 5;
+      const rows = Math.max(3, Math.round(H / (W / cols)));
+      const els: HTMLElement[] = [];
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          els.push(piece(layer, { left: `${(x / cols) * 100}%`, top: `${(y / rows) * 100}%`, width: `calc(${100 / cols}% + 1px)`, height: `calc(${100 / rows}% + 1px)`, background: r.color }));
+        }
+      }
+      layer.dataset.grid = `${rows},${cols}`;
+      const from = Math.min(rows - 1, Math.floor((at.y / H) * rows)) * cols + Math.min(cols - 1, Math.floor((at.x / W) * cols));
+      return tl.fromTo(els, { scale: 0 }, { scale: 1, duration: 0.42, ease: "power3.out", stagger: { grid: [rows, cols], from, amount: 0.5 } });
+    }
+    case "equals": {
+      // Two bars are drawn, an equals sign, and then they grow until they are the screen.
+      const bars = [0, 1].map((i) => piece(layer, { left: "0", top: `${i * 50}%`, width: "100%", height: "50.2%", background: r.color }));
+      tl.fromTo(bars, { scaleX: 0, scaleY: 0.14, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.42, ease: "expo.out", stagger: 0.08 });
+      return tl.to(bars, { scaleY: 1, duration: 0.42, ease: "expo.inOut" });
+    }
     default: {
       // iris, and the first half of a letter: a circle opening from the click.
       const far = Math.hypot(Math.max(at.x, W - at.x), Math.max(at.y, H - at.y)) + 40;
@@ -120,6 +140,17 @@ async function reveal(layer: HTMLElement, canvas: HTMLCanvasElement, probe: HTML
       break;
     case "slash":
       await done(gsap.to(els, { xPercent: 105, duration: 0.75, ease: "expo.inOut" }));
+      break;
+    case "grid": {
+      const [rows, cols] = (layer.dataset.grid ?? "1,1").split(",").map(Number);
+      await done(gsap.to(els, { scale: 0, duration: 0.4, ease: "power3.in", stagger: { grid: [rows, cols], from: "center", amount: 0.45 } }));
+      break;
+    }
+    case "equals":
+      // Back to an equals sign, which then leaves to the right.
+      await done(gsap.to(els, { scaleY: 0.14, duration: 0.4, ease: "expo.inOut" }));
+      gsap.set(els, { transformOrigin: "100% 50%" });
+      await done(gsap.to(els, { scaleX: 0, duration: 0.4, ease: "expo.in", stagger: 0.07 }));
       break;
     case "letter": {
       // The colour stays, and the client's initial is cut out of it in their own typeface. Then you go through.

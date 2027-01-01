@@ -19,6 +19,19 @@ export const Arrow = ({ dir = "out" }: { dir?: "out" | "down" | "right" }) => (
   Text cut into words so each one can rise from behind its own baseline.
   Wrap a phrase in underscores to set it in italics: "the _unglamorous parts._"
 */
+/* Large headings break after a hyphen if they are allowed to, which leaves "e-" alone at the end of a line. */
+export function Whole({ text }: { text: string }) {
+  return text.split(/(\b[A-Za-z]-[A-Za-z]+)/).map((part, i) =>
+    i % 2 ? (
+      <span key={i} style={{ whiteSpace: "nowrap" }}>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 export function splitWords(text: string) {
   let em = false;
   return text.split(" ").map((raw) => {

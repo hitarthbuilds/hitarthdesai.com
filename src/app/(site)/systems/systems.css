@@ -258,6 +258,25 @@ html.motion:not(.is-ready) .sy-hero * {
 .sy-hire:hover b i {
   transform: translateX(12px);
 }
+/* Two more files worth opening before writing: who is being hired, and what it costs. */
+.sy-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 26px;
+  margin: 22px var(--gut) 0;
+  font-size: 13px;
+}
+.sy-more .sy-cmd {
+  margin: 0;
+}
+.sy-more a {
+  color: var(--bone);
+  text-underline-offset: 4px;
+}
+.sy-more a:hover {
+  color: var(--g);
+}
 .pg--sys .faq {
   margin-top: clamp(40px, 8vh, 90px);
   border-top-style: dashed;

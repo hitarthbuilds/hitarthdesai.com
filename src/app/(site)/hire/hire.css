@@ -1,0 +1,826 @@
+/* ──────────────────────────────────────────────────────────────
+   Hire. A drawing sheet: blueprint blue, white line work, a title block in the corner,
+   and every section lettered the way a detail on a drawing is.
+   ────────────────────────────────────────────────────────────── */
+.pg.pg--hire {
+  --bp: #0b3aa6;
+  --chalk: #eef4ff;
+  --mark: #ffd84a;
+  --fg: var(--chalk);
+  --bg: var(--bp);
+  --bone: var(--chalk);
+  --dim: rgba(238, 244, 255, 0.76);
+  --line: rgba(238, 244, 255, 0.3);
+  --soft: var(--dim);
+  --rule: var(--line);
+  --acc: var(--mark);
+  --black: #06235f;
+  --draft: var(--f-arytrains), "Arial Black", "Helvetica Neue", sans-serif;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--chalk);
+  /* Drawing paper: a fine grid, and a heavier line every fifth square. */
+  background-color: var(--bp);
+  background-image:
+    linear-gradient(rgba(238, 244, 255, 0.11) 1px, transparent 1px), linear-gradient(90deg, rgba(238, 244, 255, 0.11) 1px, transparent 1px),
+    linear-gradient(rgba(238, 244, 255, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(238, 244, 255, 0.055) 1px, transparent 1px);
+  background-size: 140px 140px, 140px 140px, 28px 28px, 28px 28px;
+  background-position: -1px -1px;
+}
+.pg--hire ::selection {
+  background: var(--mark);
+  color: #06235f;
+}
+.pg--hire a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* ───────── the first screen ───────── */
+.hi-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 104px var(--gut) clamp(34px, 6vh, 64px);
+}
+.hi-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 9px 0;
+  border-block: 1px solid var(--chalk);
+}
+.hi-strip a {
+  text-decoration: none;
+}
+.hi-strip a:hover {
+  color: var(--mark);
+}
+/* The headline is drawn before it is inked: the first words are an outline, the role is filled in. */
+.hi-title {
+  margin-top: clamp(18px, 4vh, 48px);
+  /* --w is the longer line's width in ems and --ww the longest word's: both come from the page (SheetTitle). */
+  --room: calc(100vw - 2 * var(--gut));
+  font: 900 clamp(30px, min(9.4vw, 16.5vh, var(--room) / var(--w, 10)), 190px) / 0.9 var(--draft);
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Words too long to share a line stack instead, and give up a little height so the sheet still fits a screen. */
+.hi-title[data-stack] {
+  font-size: clamp(30px, min(9.4vw, 11.6vh, var(--room) / var(--ww, 9)), 190px);
+}
+.hi-title__thin {
+  /* The fill is the paper's own blue and is painted over the inner half of the stroke, so only a clean outline shows. */
+  color: var(--bp);
+  -webkit-text-stroke: clamp(2px, 0.28vw, 4px) var(--chalk);
+  paint-order: stroke fill;
+}
+.hi-title > span {
+  display: inline-block;
+}
+html.motion .hi-title > span {
+  animation: hi-ink 1s var(--ease) both;
+}
+html.motion .hi-title > span + span {
+  animation-delay: 0.12s;
+}
+html.motion:not(.is-ready) .hi-title > span,
+html.motion:not(.is-ready) .hi-span i {
+  animation-play-state: paused;
+}
+@keyframes hi-ink {
+  from { opacity: 0; transform: translateY(0.32em); }
+}
+/* A dimension line: two end marks, and what the distance between them is. */
+.hi-span {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: clamp(14px, 2.4vh, 26px);
+  color: var(--mark);
+}
+.hi-span i {
+  flex: 1;
+  height: 11px;
+  border-inline: 1px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+}
+html.motion .hi-span i {
+  animation: hi-rule 1.1s var(--ease) 0.35s both;
+}
+.hi-span i:first-child {
+  transform-origin: 100% 50%;
+}
+.hi-span i:last-child {
+  transform-origin: 0% 50%;
+}
+@keyframes hi-rule {
+  from { transform: scaleX(0); }
+}
+.hi-hero__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(24px, 4vw, 70px);
+  margin-top: auto;
+  padding-top: clamp(24px, 5vh, 56px);
+}
+.hi-lede p {
+  max-width: 37em;
+  font-size: clamp(15.5px, 1.18vw, 19px);
+  line-height: 1.5;
+  color: var(--soft);
+}
+.hi-lede p:first-child {
+  font-size: clamp(19px, 1.62vw, 26px);
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--chalk);
+}
+.hi-lede p + p {
+  margin-top: 14px;
+}
+.hi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.pg--hire .btn {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.25;
+}
+/* The title block every drawing carries in its corner. */
+.hi-block {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--chalk);
+  background: rgba(6, 35, 95, 0.42);
+}
+.hi-block > div {
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.hi-block > div:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+.hi-block > div:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+.hi-block dt {
+  font-size: 10px;
+  color: var(--mark);
+}
+.hi-block dd {
+  margin: 5px 0 0;
+  font-size: clamp(13.5px, 1.02vw, 15.5px);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* ───────── a lettered detail ───────── */
+.hi-sec {
+  position: relative;
+  padding: clamp(64px, 12vh, 150px) var(--gut) 0;
+}
+.hi-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px clamp(14px, 1.6vw, 26px);
+  padding-bottom: clamp(16px, 2.6vh, 26px);
+  border-bottom: 1px solid var(--chalk);
+}
+.hi-tag {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: clamp(52px, 5.6vw, 88px);
+  aspect-ratio: 1;
+  border: 1.5px solid var(--chalk);
+  border-radius: 50%;
+  font: 800 clamp(22px, 2.6vw, 40px) / 1 var(--draft);
+  font-stretch: 125%;
+  /* A section bubble is split by a line; the letter sits above it. */
+  background: linear-gradient(var(--chalk), var(--chalk)) center 72% / 100% 1px no-repeat;
+  padding-bottom: 0.32em;
+}
+.hi-head p {
+  align-self: end;
+  color: var(--mark);
+}
+.hi-head h2 {
+  align-self: start;
+  font: 800 clamp(27px, 4.1vw, 70px) / 1 var(--draft);
+  font-stretch: 112%;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.hi-sec__text {
+  max-width: 44em;
+  margin-top: clamp(18px, 3vh, 30px);
+  font-size: clamp(16px, 1.25vw, 20px);
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+/* A · what can be hired */
+.hi-scopes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 1px solid var(--line);
+}
+.hi-scopes li {
+  padding: 20px clamp(16px, 1.8vw, 28px) 30px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.hi-scopes li:hover {
+  background: var(--chalk);
+  color: var(--bp);
+}
+.hi-scopes .mono {
+  color: var(--mark);
+}
+.hi-scopes h3 {
+  margin-top: clamp(20px, 3.4vh, 40px);
+  font: 700 clamp(19px, 1.65vw, 26px) / 1.12 var(--sans);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.hi-scopes p {
+  margin-top: 10px;
+  font-size: clamp(15px, 1.06vw, 16.5px);
+  line-height: 1.5;
+  color: var(--soft);
+}
+.hi-scopes li:hover .mono,
+.hi-scopes li:hover p {
+  color: inherit;
+}
+
+/* B · evidence */
+.hi-proof {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(28px, 4vw, 64px) clamp(18px, 2.6vw, 44px);
+  margin-top: clamp(24px, 4.4vh, 48px);
+}
+.hi-case {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  text-decoration: none;
+}
+/* A mounted print: a line border, and a registration mark at two corners. */
+.hi-case__pic {
+  position: relative;
+  display: block;
+  padding: 8px;
+  border: 1px solid var(--chalk);
+  margin-bottom: 6px;
+}
+.hi-case__pic::before,
+.hi-case__pic::after {
+  content: "";
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  background:
+    linear-gradient(var(--mark), var(--mark)) center / 100% 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) center / 1px 100% no-repeat;
+}
+.hi-case__pic::before {
+  left: -9px;
+  top: -9px;
+}
+.hi-case__pic::after {
+  right: -9px;
+  bottom: -9px;
+}
+.hi-case__pic img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+  transition: filter 0.5s;
+}
+/* Prints sit in the blue of the sheet until you point at one. */
+@media (hover: hover) {
+  .hi-case__pic img {
+    filter: grayscale(1) contrast(1.05);
+    mix-blend-mode: luminosity;
+  }
+  .hi-case__pic {
+    background: var(--bp);
+  }
+  .hi-case:hover .hi-case__pic img,
+  .hi-case:focus-visible .hi-case__pic img {
+    filter: none;
+    mix-blend-mode: normal;
+  }
+}
+.hi-case__kind {
+  color: var(--mark);
+}
+.hi-case b {
+  font: 800 clamp(24px, 2.7vw, 42px) / 1 var(--draft);
+  font-stretch: 112%;
+  letter-spacing: -0.04em;
+}
+.hi-case__line {
+  max-width: 34em;
+  font-size: clamp(15px, 1.1vw, 17px);
+  line-height: 1.45;
+  color: var(--soft);
+}
+.hi-case__stack {
+  color: var(--soft);
+}
+.hi-case__go {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 18px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.hi-case:hover .hi-case__go span:last-child {
+  color: var(--mark);
+}
+.hi-voice {
+  align-self: center;
+  margin: 0;
+  padding: clamp(20px, 3vw, 44px);
+  border: 1px dashed var(--chalk);
+}
+.hi-proof--2 .hi-voice,
+.hi-proof--4 .hi-voice {
+  grid-column: 1 / -1;
+}
+.hi-voice blockquote {
+  margin: 0;
+  font: italic 400 clamp(22px, 2.35vw, 38px) / 1.16 var(--serif);
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.hi-voice figcaption {
+  margin-top: 18px;
+  color: var(--soft);
+}
+.hi-voice figcaption b {
+  font-weight: 500;
+  color: var(--chalk);
+}
+/* A parts list. */
+.hi-parts {
+  margin: clamp(30px, 6vh, 70px) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--chalk);
+}
+.hi-parts a {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 0.7fr) minmax(0, 2fr) auto;
+  align-items: baseline;
+  gap: 4px 20px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.hi-parts a > .mono:first-child {
+  color: var(--mark);
+}
+.hi-parts b {
+  font: 600 clamp(16px, 1.3vw, 20px) / 1.2 var(--mono);
+  letter-spacing: -0.03em;
+}
+.hi-parts a > span:nth-child(3) {
+  font-size: clamp(14.5px, 1.05vw, 16.5px);
+  line-height: 1.45;
+  color: var(--soft);
+}
+.hi-parts a:hover {
+  background: var(--chalk);
+  color: var(--bp);
+  box-shadow: -14px 0 0 var(--chalk), 14px 0 0 var(--chalk);
+}
+.hi-parts a:hover span {
+  color: inherit !important;
+}
+
+/* C · the order things happen in */
+.hi-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: clamp(30px, 5vh, 56px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hi-steps li {
+  position: relative;
+  padding: 24px clamp(14px, 1.8vw, 30px) 0 0;
+  border-top: 1px solid var(--chalk);
+}
+.hi-steps li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -6px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+.hi-steps .mono {
+  color: var(--mark);
+}
+.hi-steps h3 {
+  margin-top: 8px;
+  font: 700 clamp(20px, 1.8vw, 28px) / 1.1 var(--sans);
+  letter-spacing: -0.02em;
+}
+.hi-steps p {
+  margin-top: 8px;
+  font-size: clamp(15px, 1.06vw, 16.5px);
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+/* D · prices */
+.hi-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.hi-table th,
+.hi-table td {
+  padding: clamp(14px, 2.2vh, 22px) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.hi-table thead th {
+  padding-block: 12px;
+  color: var(--soft);
+}
+.hi-table tbody th {
+  padding-right: 16px;
+  font: 600 clamp(17px, 1.55vw, 24px) / 1.2 var(--sans);
+  letter-spacing: -0.015em;
+}
+.hi-table td,
+.hi-table thead th:last-child {
+  text-align: right;
+}
+.hi-table small {
+  display: block;
+  margin-top: 6px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.hi-table td b {
+  font: 700 clamp(19px, 2.1vw, 32px) / 1 var(--mono);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.hi-table .hi-flag--fixed {
+  color: var(--mark);
+}
+.hi-note {
+  max-width: 50em;
+  margin-top: 18px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+/* E · fit. The half that is out of tolerance is hatched, the way a drawing marks what is not built. */
+.hi-fit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: clamp(24px, 4.4vh, 48px);
+  border: 1px solid var(--chalk);
+}
+.hi-fit > div {
+  padding: clamp(18px, 2.4vw, 38px);
+}
+.hi-fit > div + div {
+  border-left: 1px solid var(--chalk);
+  background: repeating-linear-gradient(-45deg, transparent 0 10px, rgba(238, 244, 255, 0.09) 10px 11px);
+}
+.hi-fit h3 {
+  color: var(--mark);
+}
+.hi-fit ul {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hi-fit li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  font-size: clamp(16px, 1.3vw, 20px);
+  line-height: 1.38;
+}
+.hi-fit li::before {
+  content: "+";
+  font: 700 1.05em/1.3 var(--mono);
+  color: var(--mark);
+}
+.hi-fit > div + div li::before {
+  content: "×";
+}
+
+/* F · references */
+.hi-refs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 70px);
+  margin-top: clamp(24px, 4.4vh, 48px);
+}
+.hi-refs > div:only-child {
+  grid-column: 1 / -1;
+}
+.hi-refs h3 {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--chalk);
+  color: var(--mark);
+}
+.hi-refs ol,
+.hi-refs ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ref;
+}
+.hi-refs li {
+  counter-increment: ref;
+  border-bottom: 1px solid var(--line);
+}
+.hi-refs li a {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 6px;
+  padding: 13px 0;
+  font-size: clamp(16px, 1.25vw, 19.5px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.hi-refs li a::before {
+  content: counter(ref, decimal-leading-zero);
+  font: 500 11px/1.9 var(--mono);
+  color: var(--mark);
+}
+.hi-refs li a::after {
+  content: "→";
+  transition: transform 0.4s var(--ease);
+}
+.hi-refs li a:hover {
+  color: var(--mark);
+}
+.hi-refs li a:hover::after {
+  transform: translateX(5px);
+}
+
+/* the index sheet */
+.hi-index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hi-index a {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px clamp(14px, 2vw, 34px);
+  padding: clamp(16px, 3.2vh, 34px) 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.hi-index a > .mono:first-child {
+  color: var(--mark);
+}
+.hi-index b {
+  font: 800 clamp(25px, 4.3vw, 76px) / 0.96 var(--draft);
+  font-stretch: 112%;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.hi-index--cost b {
+  font-size: clamp(22px, 2.9vw, 50px);
+  font-weight: 700;
+}
+.hi-index__span {
+  font-size: clamp(15px, 1.15vw, 18px);
+  line-height: 1.4;
+  color: var(--soft);
+}
+.hi-index__from {
+  white-space: nowrap;
+}
+.hi-index__from i {
+  display: inline-block;
+  margin-left: 8px;
+  font-style: normal;
+  transition: transform 0.4s var(--ease);
+}
+.hi-index a:hover {
+  background: var(--chalk);
+  color: var(--bp);
+  box-shadow: -14px 0 0 var(--chalk), 14px 0 0 var(--chalk);
+}
+.hi-index a:hover span {
+  color: inherit;
+}
+.hi-index a:hover .hi-index__from i {
+  transform: translateX(6px);
+}
+.hi-nine {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 1px solid var(--line);
+}
+.hi-nine a {
+  display: grid;
+  gap: 6px;
+  height: 100%;
+  padding: 16px clamp(14px, 1.6vw, 24px) 20px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.hi-nine .mono {
+  color: var(--mark);
+}
+.hi-nine b {
+  font: 700 clamp(19px, 1.9vw, 30px) / 1.05 var(--draft);
+  font-stretch: 112%;
+  letter-spacing: -0.035em;
+}
+.hi-nine a > span:last-child {
+  font-size: 14.5px;
+  color: var(--soft);
+}
+.hi-nine a:hover {
+  background: var(--chalk);
+  color: var(--bp);
+}
+.hi-nine a:hover span {
+  color: inherit;
+}
+
+/* the questions, in this sheet's face */
+.pg--hire .faq {
+  margin-top: clamp(64px, 12vh, 150px);
+  border-top-color: var(--chalk);
+}
+.pg--hire .faq__title {
+  font: 800 clamp(30px, 5vw, 88px) / 0.96 var(--draft);
+  font-stretch: 112%;
+  letter-spacing: -0.045em;
+}
+.pg--hire .faq__list > div {
+  border-top-color: var(--line);
+}
+
+/* the way out */
+.hi-cta {
+  display: grid;
+  gap: 10px;
+  margin: 0 var(--gut) clamp(64px, 12vh, 150px);
+  padding: clamp(22px, 4.4vh, 52px) clamp(18px, 3vw, 50px);
+  background: var(--chalk);
+  color: var(--bp);
+  text-decoration: none;
+}
+.hi-cta b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.25em;
+  font: 900 clamp(32px, 7.4vw, 136px) / 0.9 var(--draft);
+  font-stretch: 125%;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+.hi-cta b i {
+  font-style: normal;
+  transition: transform 0.6s var(--ease);
+}
+.hi-cta:hover b i {
+  transform: translateX(0.18em);
+}
+.hi-cta > span:last-child {
+  max-width: 34em;
+  font-size: clamp(15.5px, 1.2vw, 19px);
+  font-weight: 500;
+}
+
+@media (max-width: 1100px) {
+  .hi-scopes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hi-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 34px 0;
+  }
+  .hi-index a {
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+  }
+  .hi-index__span {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 900px) {
+  .hi-hero {
+    padding-top: 84px;
+  }
+  /* On a narrow sheet every headline stacks, sized so its longest word fills the line. */
+  .hi-title,
+  .hi-title[data-stack] {
+    font-size: clamp(30px, min(15vw, var(--room) / var(--ww, 9)), 190px);
+  }
+  .hi-strip span:nth-child(2) {
+    display: none;
+  }
+  .hi-hero__row,
+  .hi-refs,
+  .hi-fit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hi-hero__row {
+    align-items: start;
+  }
+  .hi-fit > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--chalk);
+  }
+  .hi-proof,
+  .hi-proof--1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hi-parts a {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+  }
+  .hi-parts a > span:nth-child(3) {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .hi-nine {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .hi-scopes,
+  .hi-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hi-steps {
+    gap: 28px;
+  }
+  .hi-block {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hi-block > div:nth-child(odd) {
+    border-right: 0;
+  }
+  .hi-block > div:nth-last-child(2) {
+    border-bottom: 1px solid var(--line);
+  }
+  .hi-index a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .hi-index__span {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .hi-actions .btn {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}
