@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PlanCards } from "@/components/PlanCards";
+import { Smoke } from "@/components/fx/Smoke";
 import { PlanDial } from "@/components/PlanDial";
 import { ServiceRows } from "@/components/ServiceRows";
 import { PROFILE } from "@/content/profile";
@@ -27,7 +28,8 @@ const amount = (key: string) => Number((PLANS.find((p) => p.key === key)?.price 
 export default function PricingPage() {
   return (
     <main id="main" className="pg pg-pricing" data-tone="hi">
-      <header className="pg-hero pr-hero" data-tone="dark">
+      <header className="pg-hero pr-hero has-smoke" data-tone="dark">
+        <Smoke />
         <p className="mono kick pg-kick">
           <b>(03) Plans</b>
           <span>Fixed prices, in US dollars</span>

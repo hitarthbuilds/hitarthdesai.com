@@ -1,7 +1,7 @@
 /**
  * One animation loop for the whole site. Motion drives the smooth scroll first (`setPre`), then every
- * subscriber runs in priority order: scroll-driven sections at 0, the WebGL photo layer at 100, so
- * the pictures are always drawn from positions the sections have already moved to this frame.
+ * subscriber runs in priority order: scroll-driven sections around 0, the WebGL layers (the smoke and
+ * the liquid photographs) from 90, so those are always drawn after the sections have moved this frame.
  */
 type Fn = (time: number, delta: number) => void;
 

@@ -3,6 +3,7 @@
 import { PROFILE } from "@/content/profile";
 import { FitLine } from "./FitLine";
 import { Clock } from "./Clock";
+import { Smoke } from "@/components/fx/Smoke";
 
 const PAGES = [
   { href: "/", label: "Home" },
@@ -30,6 +31,7 @@ const NAME = "Hitarth Desai";
 export function Footer() {
   return (
     <footer className="ft" id="contact" data-tone="dark" aria-labelledby="ft-heading">
+      <Smoke gain={0.4} />
       <div className="ft-top">
         <p className="mono kick" data-reveal="up">
           <b>Get in touch</b>

@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef } from "react";
 import { clamp, onFrame, scrubbing, smooth } from "@/lib/ticker";
+import { Liquid } from "@/components/fx/Liquid";
 
 type Word = { w: string; mark?: boolean };
 export type Figure = { value: number; label: string };
@@ -40,8 +41,11 @@ export function Statement({ figures }: { figures: Figure[] }) {
       const r = box.getBoundingClientRect();
       if (r.top > innerHeight || r.bottom < 0) return;
       let p: number;
-      // The words start as the stage comes up past the middle of the screen and finish before it lets go.
-      if (scrubbing()) p = clamp((innerHeight * 0.55 - r.top) / (r.height - innerHeight * 0.45) / 0.8);
+      // After the dive (Dive.tsx) the stage is already standing when the cover lets go, and the
+      // words wait for that; otherwise they start as the stage comes up past the middle of the screen.
+      const lead = Number(box.dataset.lead || 0);
+      if (scrubbing() && lead) p = clamp((-r.top - lead * 0.86) / (r.height - innerHeight - lead * 0.86) / 0.8);
+      else if (scrubbing()) p = clamp((innerHeight * 0.55 - r.top) / (r.height - innerHeight * 0.45) / 0.8);
       else {
         const t = el.getBoundingClientRect();
         p = clamp((innerHeight * 0.86 - t.top) / (t.height + innerHeight * 0.34));
@@ -75,6 +79,7 @@ export function Statement({ figures }: { figures: Figure[] }) {
           </p>
           <figure className="st-fig">
             <img src="/media/hero-portrait.webp" alt="Hitarth Desai smiling in a black-and-white portrait." width={1254} height={1254} decoding="async" />
+            <Liquid />
             <figcaption className="mono">
               <span>Hitarth Desai</span>
               <span>21.17° N, 72.83° E</span>

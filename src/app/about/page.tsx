@@ -1,6 +1,8 @@
 import { COVER_ALT } from "@/content/covers";
 import type { Metadata } from "next";
 import { Clock } from "@/components/Clock";
+import { Liquid } from "@/components/fx/Liquid";
+import { Smoke } from "@/components/fx/Smoke";
 import { PROFILE } from "@/content/profile";
 import "@/styles/pages.css";
 
@@ -54,7 +56,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export default function AboutPage() {
   return (
     <main id="main" className="pg pg-about" data-tone="light">
-      <header className="ab-hero" data-tone="dark">
+      <header className="ab-hero has-smoke" data-tone="dark">
+        <Smoke />
         <div className="ab-copy">
           <p className="mono kick pg-kick">
             <b>(04) About</b>
@@ -87,6 +90,7 @@ export default function AboutPage() {
         </div>
         <figure className="ab-portrait plate">
           <img src="/media/portraits/stairwell.webp" alt="Hitarth on a concrete staircase in a white shirt, one hand on the rail." width={1024} height={1280} decoding="async" />
+          <Liquid />
           <figcaption className="mono">
             <span>Hitarth Desai</span>
             <span>AI systems engineer</span>

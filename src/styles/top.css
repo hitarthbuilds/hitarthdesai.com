@@ -29,7 +29,8 @@
 .cv-plate{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;min-height:0;height:100%}
 .cv-pic{position:relative;display:block;overflow:hidden;min-height:0;background:var(--ink-3)}
 .cv-pic picture{position:absolute;inset:0;display:block}
-.cv-pic img{width:100%;height:100%;object-fit:cover;object-position:50% 9%;transform-origin:50% 30%}
+.cv-pic img{width:100%;height:100%;object-fit:cover;object-position:50% 9%}
+.cv-pic :is(img,.liquid){transform-origin:50% 30%}
 .cv-plate figcaption{display:flex;justify-content:space-between;gap:10px;padding:1px 2px 0;font-size:.56rem;color:var(--mute);white-space:nowrap;overflow:hidden}
 .cv-plate figcaption b{font-weight:500;color:var(--brass);margin-right:.9em}
 .cv-plate figcaption span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -74,10 +75,24 @@
   .interactive:not(.intro-done) .cv-plate::before{opacity:0}
   .interactive .cv-plate::before{transition:opacity 1.2s ease calc(var(--d0) + 1.1s)}
   /* Depth (Depth.tsx): as the cover leaves, the two words of the name part and the portrait closes in. */
-  .cv-pic img{scale:calc(1.03 + var(--sy,0) * .12);translate:calc(var(--mx,0) * -10px) calc(var(--my,0) * -6px)}
+  .cv-pic :is(img,.liquid){scale:calc(1.03 + var(--sy,0) * .12);translate:calc(var(--mx,0) * -10px) calc(var(--my,0) * -6px)}
   .cv-name-1 .fit-c:nth-child(-n+7){translate:calc(var(--sy,0) * -3.4vw) 0}
   .cv-name-1 .fit-c:nth-child(n+9){translate:calc(var(--sy,0) * 3.4vw) 0}
   .cv-say{translate:calc(var(--mx,0) * 5px) calc(var(--my,0) * 3px)}
+}
+/* The dive (Dive.tsx): the cover is held while the camera pushes into the last H of the first name,
+   and the stem of that H opens onto the statement, which has come up behind it. The statement is
+   moved up under the held cover and cut to the opening, so the two are never laid over each other. */
+@media (min-width:900px) and (min-height:600px) and (prefers-reduced-motion:no-preference){
+  .dive:not(.reveal-fallback){--dive-hold:150svh;--dive-lead:60svh}
+  .dive:not(.reveal-fallback) .dv{height:calc(100svh + var(--dive-hold));overflow:clip}
+  .dive:not(.reveal-fallback) .dv>.cv{position:sticky;top:0;height:100svh;backface-visibility:hidden}
+  .dive:not(.reveal-fallback) .dv+.st{margin-top:calc(-100svh - var(--dive-lead));clip-path:inset(0 0 100% 0);scroll-margin-top:calc(var(--dive-lead) * -1)}
+  .dive:not(.reveal-fallback) .dv+.st .st-pin{height:calc(195svh + var(--dive-lead))}
+  /* What stands in the window arrives as it opens: nothing at first, so the stem stays a stem. */
+  .dive:not(.reveal-fallback) .dv+.st .st-stage>*{opacity:clamp(0,calc((var(--dq,1) - .1) * 1.9),1)}
+  .dive:not(.reveal-fallback) .dv+.st .st-fig{translate:0 calc((1 - var(--dq,1)) * 9svh)}
+  .dive:not(.reveal-fallback) .dv+.st .st-main{translate:0 calc((1 - var(--dq,1)) * 14svh)}
 }
 @media (max-width:899px){
   .cv{display:block;height:auto;padding-top:calc(var(--mast-h) + 18px);--cx:var(--gutter)}
@@ -124,9 +139,11 @@
    at its left edge is enough to lose the seam; the creed's fades into the ink over a third of it. */
 .ch-fig{position:absolute;z-index:1;top:var(--mast-h);bottom:0;right:var(--rail);width:min(41vw,76svh);margin:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%);mask-image:linear-gradient(90deg,transparent 0,#000 9%)}
 .ch-fig picture,.ch-fig img{display:block;width:100%;height:100%}
-.ch-fig img{object-fit:cover;object-position:50% 6%;transform-origin:60% 30%}
+.ch-fig img{object-fit:cover;object-position:50% 6%}
+.ch-fig :is(img,.liquid){transform-origin:60% 30%}
 .creed .ch-fig{width:min(52vw,112svh);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 34%);mask-image:linear-gradient(90deg,transparent 0,#000 34%)}
-.creed .ch-fig img{object-position:76% 50%;filter:contrast(1.06) brightness(.92)}
+.creed .ch-fig img{object-position:76% 50%}
+.creed .ch-fig :is(img,.liquid){filter:contrast(1.06) brightness(.92)}
 .creed .ch-fig::after{content:"";position:absolute;inset:auto 0 0;height:22%;background:linear-gradient(to top,var(--ink),transparent)}
 /* The rail: a hairline, one line set sideways, a hairline. */
 .ch-side{position:absolute;z-index:2;top:calc(var(--mast-h) + 44px);bottom:44px;right:0;width:var(--rail);margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;gap:16px;color:var(--mute)}
@@ -154,9 +171,37 @@
 
 @media (prefers-reduced-motion:no-preference){
   /* Depth (Depth.tsx): the photograph closes in as the chapter leaves, and leans away from the pointer. */
-  .ch-fig img{scale:calc(1.05 + var(--sy,0) * .09);translate:calc(var(--mx,0) * -12px) calc(var(--my,0) * -7px)}
+  .ch-fig :is(img,.liquid){scale:calc(1.05 + var(--sy,0) * .09);translate:calc(var(--mx,0) * -12px) calc(var(--my,0) * -7px)}
   .ch-title{translate:calc(var(--mx,0) * 7px) calc(var(--my,0) * 4px)}
   .ch-side span{translate:0 calc(var(--sy,0) * 60px)}
+}
+/* The creed's title sequence (CreedSeq.tsx): four cards, one word each, dealt over the held chapter
+   along a slanted edge and then drawn off it. Not drawn at all unless the sequence is running. */
+.cq-seq{display:none}
+@media (min-width:900px) and (min-height:600px) and (prefers-reduced-motion:no-preference){
+  .seq:not(.reveal-fallback) .cq{height:310svh}
+  .seq:not(.reveal-fallback) .cq>.creed{position:sticky;top:0}
+  .seq:not(.reveal-fallback) .cq-seq{display:block;position:absolute;inset:0;z-index:6;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--co,0) * 118%),0 calc(118% - var(--co,0) * 118%))}
+  .cq-card{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(var(--mast-h) + 20px) var(--rail) 28px;overflow:clip;clip-path:polygon(0 calc(118% - var(--t,0) * 118%),100% calc(100% - var(--t,0) * 118%),100% 100%,0 100%)}
+  .cq-card:first-child{clip-path:none}
+  .cq-top,.cq-foot{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:0;color:var(--mute)}
+  .cq-top{padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .cq-top b{font-weight:500;color:var(--brass)}
+  .cq-top span{display:inline-flex;align-items:center;gap:12px;color:var(--fg)}
+  .cq-top i{width:34px;height:1px;background:currentColor;opacity:.5}
+  .cq-foot{justify-content:flex-start;gap:clamp(18px,2.4vw,44px);padding-top:12px;border-top:1px solid var(--line)}
+  .cq-foot b{font-weight:500;opacity:.34}
+  .cq-foot .is-said{opacity:.7}
+  .cq-foot .is-now{opacity:1;color:var(--fg)}
+  .cq-foot .is-now::before{content:"";display:inline-block;width:22px;height:1px;margin-right:12px;vertical-align:middle;background:var(--gold)}
+  .cq-word{align-self:center;justify-self:center;display:block;white-space:nowrap;overflow:clip;line-height:.84;letter-spacing:-.035em;padding:.07em .05em .1em;scale:calc(1.14 - var(--z,0) * .14)}
+  .cq-word>span{display:inline-block;transform:translateY(calc((1 - clamp(0,calc(var(--r,0) * 1.8 - var(--i,0) * .1),1)) * 116%))}
+  .cq-card--line .cq-word{color:transparent;-webkit-text-stroke:max(2px,.012em) var(--fg)}
+  .cq-card--line .cq-word .dot{-webkit-text-stroke-color:var(--gold)}
+  /* Underneath, the chapter comes up as it is uncovered. */
+  .seq:not(.reveal-fallback) .cq .creed .ch-title .wi{transform:translateY(calc((1 - clamp(0,calc(var(--ci,1) * 1.5 - var(--i,0) * .12),1)) * 116%));transition:none}
+  .seq:not(.reveal-fallback) .cq .creed .ch-main>:not(.ch-title){opacity:clamp(0,calc(var(--ci,1) * 2.6 - 1.4),1);translate:0 calc((1 - var(--ci,1)) * 28px)}
+  .seq:not(.reveal-fallback) .cq .creed .ch-fig :is(img,.liquid){scale:calc(1.05 + (1 - var(--ci,1)) * .18 + var(--sy,0) * .09)}
 }
 @media (max-width:899px){
   .ch{min-height:0}
@@ -183,7 +228,7 @@
 .st{position:relative;z-index:1;padding:0 0 calc(clamp(84px,10vw,170px) + var(--sheet))}
 .st-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(20px,3vw,36px);padding:clamp(84px,10vw,130px) var(--rail) 0 var(--edge)}
 .st-kick{justify-content:space-between;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.st-fig{display:grid;gap:10px;align-content:start;margin:0}
+.st-fig{position:relative;display:grid;gap:10px;align-content:start;margin:0}
 .st-fig img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 100%;background:var(--paper-2)}
 .st-fig figcaption{display:flex;justify-content:space-between;gap:12px;color:var(--mute)}
 .st-main{display:grid;gap:clamp(30px,5vw,56px);align-content:space-between;min-width:0}

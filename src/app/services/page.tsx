@@ -1,4 +1,5 @@
 import { Process } from "@/components/Process";
+import { Smoke } from "@/components/fx/Smoke";
 import type { Metadata } from "next";
 import { FitLine } from "@/components/FitLine";
 import { PlanCards } from "@/components/PlanCards";
@@ -22,7 +23,8 @@ const GROUNDS = ["dark", "light", "hi", "night", "light", "dark"] as const;
 export default function ServicesPage() {
   return (
     <main id="main" className="pg pg-services" data-tone="light">
-      <header className="pg-hero sv-hero" data-tone="dark">
+      <header className="pg-hero sv-hero has-smoke" data-tone="dark">
+        <Smoke />
         <p className="mono kick pg-kick">
           <b>(01) Services</b>
           <span>Remote · worldwide</span>

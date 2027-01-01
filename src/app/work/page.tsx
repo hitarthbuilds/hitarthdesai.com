@@ -1,4 +1,5 @@
 import { Pitch } from "@/components/Pitch";
+import { Smoke } from "@/components/fx/Smoke";
 import type { Metadata } from "next";
 import { ProjectIndex } from "@/components/ProjectIndex";
 import { VoicesSection } from "@/components/VoicesSection";
@@ -27,7 +28,8 @@ export default function WorkPage() {
   const lines = [`${word(n)} sites.`, "All live."];
   return (
     <main id="main" className="pg pg-work" data-tone="dark">
-      <header className="pg-hero wk-hero">
+      <header className="pg-hero wk-hero has-smoke">
+        <Smoke />
         <p className="mono kick pg-kick">
           <b>(02) Work</b>
           <span>

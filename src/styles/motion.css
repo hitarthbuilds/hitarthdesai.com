@@ -126,3 +126,16 @@ html.lenis,html.lenis body{height:auto}
 @keyframes card-scrub{from{opacity:.25;transform:perspective(1400px) translateY(90px) rotateX(16deg) rotate(var(--lean,-2.4deg)) scale(.94)}to{opacity:1;transform:none}}
 @keyframes price-scrub{from{clip-path:inset(0 0 100% 0);transform:translateY(.28em)}to{clip-path:inset(-10% -6% -10% -6%);transform:none}}
 @keyframes open-up{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* Smoke (fx/Smoke.tsx): a fluid drawn behind a dark section. The pointer stirs it; it never takes
+   a click, and it stays empty where WebGL is missing or motion is turned down. */
+.smoke{position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1.8s ease}
+.smoke.is-on{opacity:1}
+.has-smoke{position:relative;isolation:isolate}
+@media (prefers-reduced-motion:reduce){.smoke{display:none}}
+
+/* Liquid (fx/Liquid.tsx): a canvas laid exactly over a photograph, shown only while a mouse is
+   sending rings across it. At rest the photograph underneath is what is on the page. */
+.liquid{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none;visibility:hidden}
+.liquid.is-on{visibility:visible}
+@media (prefers-reduced-motion:reduce){.liquid{display:none}}
