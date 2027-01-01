@@ -80,10 +80,14 @@ export function predict(model: Model, post: Post) {
   return sigmoid(known.reduce((z, f) => z + model.words[f] * x, model.bias));
 }
 
-/** The words that moved a post's rank most, up or down. */
+/**
+ * The words that moved a post's rank most, up or down. Giving an email address is never named as a
+ * reason to go later: its weight can turn negative only because the companies that get emailed are
+ * the ones with an address, and most of those stay silent, which says nothing against the address.
+ */
 export function reasons(model: Model, post: Post, direction: 1 | -1, limit = 4) {
   return features(post)
-    .filter((f) => Object.hasOwn(model.words, f) && model.words[f] * direction > 0.05)
+    .filter((f) => Object.hasOwn(model.words, f) && model.words[f] * direction > 0.05 && !(direction === -1 && f === "has:email"))
     .sort((a, b) => (model.words[b] - model.words[a]) * direction)
     .slice(0, limit)
     .map((f) => (f === "has:email" ? "gives an email address" : f.replace(/^source:/, "from ").replace(/^(role|place):/, "")));

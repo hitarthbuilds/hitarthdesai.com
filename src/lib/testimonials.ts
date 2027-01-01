@@ -1,14 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { LIVE } from "@/content/live";
-import { PROJECTS } from "@/content/projects";
 import { db, q } from "@/lib/engine/db";
+import { cases } from "@/site/lib/cases";
 
 /**
  * Client testimonials. They are written in the admin panel (/admin/testimonials), kept in the
- * `testimonials` table, and shown on the site once published: on the home page, the Work page, the
- * client's own case study and beside the enquiry form.
+ * `testimonials` table, and shown on the site once published: on the home page, on the client's own
+ * page under /work and beside the enquiry form (src/site/lib/voices.ts).
  */
 export type Testimonial = {
   id: string;
@@ -16,55 +15,45 @@ export type Testimonial = {
   name: string;
   role: string;
   company: string;
-  /** The case study this is about (a slug from content/projects.ts), if it has one on the site. */
+  /** The build this is about (a slug from TESTIMONIAL_PROJECTS), if it is one of those on the site. */
   project: string | null;
   published: boolean;
   position: number;
   updated_at: string;
 };
 
+/* Testimonials filed before the site was rebuilt keep the slug they were saved under. */
+const STORED_AS: Record<string, string> = { shahbv: "shah-bv" };
+
+/**
+ * The builds a testimonial can be filed under: every client build on the site (src/site/lib/cases.ts)
+ * but the concept. Only a testimonial filed under one of these is drawn on the site, because each is
+ * shown in its client's colours, on the home page and on that client's own page.
+ */
+export const TESTIMONIAL_PROJECTS = cases.filter((c) => !c.concept).map((c) => ({ slug: STORED_AS[c.id] ?? c.id, name: c.name }));
+
 /** Saving in the admin panel expires this, so the site picks the change up at once. */
 export const TESTIMONIALS_TAG = "testimonials";
 /** The pages that draw testimonials; the admin actions ask for these to be built again. */
-export const TESTIMONIAL_PATHS: [path: string, type?: "page"][] = [["/"], ["/work"], ["/contact"], ["/projects/[slug]", "page"]];
+export const TESTIMONIAL_PATHS: [path: string, type?: "page"][] = [["/"], ["/contact"], ["/work/[id]", "page"]];
 
-/** A testimonial as the site draws it, with its client's site and case study worked out. */
+/** A published testimonial as the site reads it. */
 export type Voice = {
   id: string;
   quote: string;
   name: string;
   role: string;
-  /** The company as written under the name. */
+  /** The company as written under the name: what was typed, or else the project's name. */
   client: string;
-  /** A short name for the list of clients. */
-  label: string;
+  /** The build it is filed under (a slug from TESTIMONIAL_PROJECTS), or null when it is filed under none. */
   slug: string | null;
-  host: string | null;
-  url: string | null;
-  shot: string | null;
-  /** An outline standing in for a testimonial; only ever drawn on a developer's machine. */
-  empty: boolean;
 };
 
 type Row = Pick<Testimonial, "id" | "quote" | "name" | "role" | "company" | "project">;
 
 function shape(row: Row): Voice {
-  const project = PROJECTS.find((p) => p.slug === row.project) ?? null;
-  const live = LIVE.find((l) => l.slug === row.project) ?? null;
-  const client = row.company || project?.name || "";
-  return {
-    id: row.id,
-    quote: row.quote,
-    name: row.name,
-    role: row.role,
-    client,
-    label: live?.short ?? (client || row.name),
-    slug: project?.slug ?? null,
-    host: live?.host ?? null,
-    url: live?.url ?? null,
-    shot: live ? `/work/live/${live.slug}-s.webp` : null,
-    empty: false,
-  };
+  const project = TESTIMONIAL_PROJECTS.find((p) => p.slug === row.project) ?? null;
+  return { id: row.id, quote: row.quote, name: row.name, role: row.role, client: row.company || project?.name || "", slug: project?.slug ?? null };
 }
 
 /** Every testimonial, hidden ones included, in the order the site shows them. For the admin panel. */
@@ -87,21 +76,12 @@ const published = unstable_cache(
   { tags: [TESTIMONIALS_TAG], revalidate: 3600 },
 );
 
-/**
- * The published testimonials. None yet, or no database, means an empty list and the site leaves
- * its testimonial sections out. On a developer's machine that case is drawn as outlines instead,
- * one per client site, so the layout can be seen before anything is published.
- */
+/** The published testimonials. None yet, or no database, is an empty list, and the site falls back to what is written in src/site/lib/site.ts. */
 export const voices = cache(async (): Promise<Voice[]> => {
-  let rows: Row[] = [];
   try {
-    rows = await published();
+    return (await published()).map(shape);
   } catch (error) {
     if (process.env.DATABASE_URL && process.env.NODE_ENV === "production") console.error("Testimonials could not be read:", error);
+    return [];
   }
-  if (rows.length || process.env.NODE_ENV !== "development") return rows.map(shape);
-  return LIVE.filter((l) => l.project.category === "Client work").map((l) => ({
-    ...shape({ id: `slot-${l.slug}`, quote: "", name: "", role: "", company: "", project: l.slug }),
-    empty: true,
-  }));
 });

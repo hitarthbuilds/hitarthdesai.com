@@ -32,7 +32,7 @@ export type Outreach = {
   days: Period;
   funnel: Step[];
   sources: SourceRow[];
-  /** Counted only among companies that have had time to answer (emailed 14+ days ago, or already answered or closed). */
+  /** Counted only among companies that have had 14 days to answer, the same rule the reply model learns by (src/lib/advisor/index.ts). An email that bounced reached no one, so its company is left out. */
   settled: { emailed: number; replied: number };
   cuts: Cut[];
   /** Replies by how many emails it took. */
@@ -57,8 +57,10 @@ type SourceCount = SourceRow & { read: number; addressed: number };
 type Emailed = { role: string | null; score: number | null; email_check: string | null; status: string; first_sent: string; sent: number; paid: boolean };
 type EnquiryRow = { page: string | null; country: string | null; done: boolean; lost: boolean; created_at: string; answered_at: string | null; paid: number };
 
-/** The buttons that lead to the contact form, by the label each one sends along (see the `from` links across the site). */
+/** The buttons that lead to the contact form, by the label each one sends along (see the `from` links across the site). The older labels are kept for enquiries sent before the site was rebuilt. */
 const BUTTONS: Record<string, string> = {
+  hero: "Home · the opening screen",
+  quote: "Pricing · sent a built quote",
   pitch: "Home · the red pitch",
   process: "Home · the process section",
   creed: "Home · the dark chapter",
@@ -69,11 +71,12 @@ const BUTTONS: Record<string, string> = {
 /** Where an enquiry began, in words: the page they were reading, or the button they pressed. */
 export function origin(page: string | null) {
   if (!page) return "Went straight to Contact";
+  if (page === "/") return "Home";
   if (page.startsWith("/")) return page;
   const [kind, detail = ""] = page.split(":");
   if (kind === "brief") return "Plans · built a brief";
-  if (kind === "plan") return `Plans · ${detail.replace(/-/g, " ") || "a plan"}`;
-  if (kind === "service") return `Services · ${detail.replace(/-/g, " ") || "a service"}`;
+  if (kind === "plan") return `Pricing · ${detail.replace(/-/g, " ") || "a plan"}`;
+  if (kind === "service") return `${detail === "ai-systems" ? "Systems" : "Services"} · ${detail.replace(/-/g, " ") || "a service"}`;
   return BUTTONS[kind] ?? kind;
 }
 
@@ -139,9 +142,10 @@ export async function getOutreach(days: Period, now = Date.now()): Promise<Outre
     { label: "Paid", n: sum("paid") },
   ];
 
-  // Rates are only fair among companies that have had time to answer.
+  // Rates are only fair among companies that have had time to answer. A quick reply waits its 14 days
+  // like everyone else: counting it at once, and the silent only later, makes the rate look better than it is.
   const answered = (l: Emailed) => l.status === "replied" || l.paid;
-  const settled = emailed.filter((l) => answered(l) || ["done", "unsubscribed", "skipped", "bounced", "bad_email"].includes(l.status) || now - new Date(l.first_sent).getTime() > 14 * DAY);
+  const settled = emailed.filter((l) => !["bounced", "bad_email"].includes(l.status) && now - new Date(l.first_sent).getTime() > 14 * DAY);
   const split = (title: string, name: (l: Emailed) => string | null, order?: string[]): Cut => {
     const groups = new Map<string, { emailed: number; replied: number }>();
     for (const l of settled) {

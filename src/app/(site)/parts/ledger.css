@@ -1,0 +1,136 @@
+/* The priced table of nine builds. */
+/* ───────── the work, priced ───────── */
+.ledger {
+  position: relative;
+  padding-bottom: clamp(90px, 16vh, 200px);
+  background: var(--black);
+}
+.ledger .display em,
+.ledger .display .em {
+  color: var(--acc);
+}
+.ledger__sum {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  gap: 32px 24px;
+  align-items: end;
+  padding: clamp(44px, 8vh, 90px) var(--gut) 0;
+}
+.ledger__total .mono {
+  color: var(--dim);
+}
+.ledger__big {
+  margin: 18px 0 28px;
+  font: 800 clamp(56px, 10.4vw, 200px) / 0.8 var(--disp);
+  letter-spacing: -0.075em;
+  color: var(--acc);
+}
+.ledger__ctl {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  padding-bottom: 8px;
+}
+.ledger__fine {
+  max-width: 44ch;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--dim);
+}
+.ledger__bar {
+  display: flex;
+  gap: 3px;
+  height: 16px;
+  margin: clamp(32px, 6vh, 64px) var(--gut) 0;
+}
+.ledger__bar i {
+  flex: 0 1 0;
+  min-width: 4px;
+  border-radius: 2px;
+}
+.ledger__rows {
+  margin: clamp(20px, 4vh, 40px) var(--gut) 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.ledger__rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 4.6fr) minmax(0, 2.4fr) minmax(0, 2fr) auto auto;
+  align-items: center;
+  gap: 10px 26px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  transition: padding 0.5s var(--ease), background 0.4s;
+}
+.ledger__rows li:hover {
+  padding-left: 12px;
+  padding-right: 12px;
+  background: rgba(236, 231, 220, 0.045);
+}
+.ledger__jump {
+  display: grid;
+  grid-template-columns: 30px clamp(44px, 4.6vw, 74px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+}
+.ledger__no {
+  color: var(--dim);
+}
+.ledger__letter {
+  font-size: clamp(34px, 3.6vw, 58px);
+  line-height: 1;
+  text-align: center;
+  color: var(--c);
+}
+.ledger__name {
+  display: grid;
+  gap: 6px;
+  font: 700 clamp(20px, 2.1vw, 34px) / 1 var(--disp);
+  letter-spacing: -0.05em;
+}
+.ledger__name small {
+  color: var(--dim);
+  letter-spacing: 0.1em;
+}
+.ledger__stack {
+  color: var(--dim);
+}
+.ledger__meter {
+  position: relative;
+  height: 1px;
+  background: var(--line);
+}
+.ledger__meter i {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: calc(var(--share) * 100%);
+  height: 3px;
+  background: var(--c);
+  transform-origin: left;
+  transition: transform 1.4s var(--ease) 0.2s;
+}
+html.motion li:not(.in) .ledger__meter i {
+  transform: scaleX(0);
+}
+.ledger__usd {
+  min-width: 4.6em;
+  font: 700 clamp(20px, 2.1vw, 34px) / 1 var(--disp);
+  letter-spacing: -0.05em;
+  text-align: right;
+}
+.ledger__price {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.ledger__price:hover {
+  color: var(--acc);
+}
+

@@ -182,9 +182,11 @@ export async function getPlan(now = Date.now()): Promise<Plan> {
   });
   const outcomes: Dated[] = [];
   for (const l of leads) {
-    if (!l.first_sent) continue;
+    // A company counts once it has had 14 days to answer, whatever it did in them. Counting the quick
+    // replies at once and the silent only later makes the reply rate look better than it is.
+    if (!l.first_sent || days(l.first_sent, now) <= 14) continue;
     const answered = l.status === "replied" || l.paid;
-    const silent = ["done", "unsubscribed", "skipped"].includes(l.status) || (l.status === "contacted" && days(l.first_sent, now) > 14);
+    const silent = ["contacted", "done", "unsubscribed", "skipped"].includes(l.status);
     if (answered || silent) outcomes.push({ x: leadRow(facts(l)), y: answered ? 1 : 0, at: ms(l.first_sent) ?? now });
   }
   const model = fitReplies(outcomes);

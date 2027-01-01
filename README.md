@@ -1,46 +1,54 @@
 # hitarthdesai.com
 
-Portfolio of Hitarth Desai, AI Systems Engineer. A small Next.js app: static pages and plain CSS. Lenis provides smooth scrolling; everything else is React and CSS.
+The site of Hitarth Desai, AI systems engineer and web developer: nine client builds, the AI systems work, field notes, pricing and a contact form that feeds the admin panel. A Next.js app (App Router); every public page is prerendered. GSAP and Lenis drive the motion.
 
 ```sh
 npm install
 npm run dev        # http://localhost:3000
-npm run build      # every route is prerendered
+npm run build      # every public route is prerendered
 ```
+
+## How it is laid out
+
+The app has two root layouts, so the public site and the panel share no styles or scripts:
+
+- `src/app/(site)/` is the public site. Each page has its own stylesheet beside it and its own design; `src/site/` holds its components and data.
+- `src/app/(engine)/` is the admin panel and the unsubscribe page. Both are kept out of search (`noindex`, and disallowed in `robots.txt`).
+
+Moving between the two is a full page load. Inside the site, `Shell` draws the header and menu, plays the loader once per tab, and covers each page change with that page's own curtain.
 
 ## Where to edit
 
 | Change | File |
 | --- | --- |
-| Case studies (copy, tools, links, images) | `src/content/projects.ts` |
-| Which projects are live sites, and their URLs | `LIVE` in `src/content/live.ts`. The Work page (its rail and its index), the home reel and the previous and next links on case studies list only these; a case study that is not in `LIVE` keeps its page at `/projects/<slug>` but is not listed anywhere |
-| Services and the two fixed-price plans | `src/content/services.ts` |
-| Name, social links, structured data | `src/content/profile.ts` |
-| Field notes featured on the home page and at the top of `/blog` | `src/content/notes.ts` |
-| Topics the notes on `/blog` can be filtered by (each is a list of post tags) | `NOTE_TOPICS` in `src/content/notes.ts` |
-| Blog posts | `content/blog/*.md` (front matter: title, description, excerpt, date, tags) |
-| Pages | `src/app/` (`/`, `/services`, `/work`, `/pricing`, `/about`, `/contact`, `/blog`, `/projects/[slug]`) |
-| Loader, header and menu, page curtains, footer, home sections | `src/components/` (`Intro`, `Mast`, `Transit`, `Footer`, `home/`). The home page opens with two full-screen chapters, `home/Hero` (paper) and `home/Creed` (ink); the header takes the colours of the section under it |
-| Search and filters on `/blog`, the contents list on a post | `src/components/` (`NoteBrowser`, `TocSpy`) |
-| The ring that trails the pointer, the depth on the two home chapters, the line of type before the creed, the stack list | `src/components/` (`Cursor`, `home/Depth`); the line's phrases are `TICK` in `src/app/page.tsx`, and the stack is counted from the `tools` of each case study |
-| The four steps from brief to live, and the red section that asks for the project | `src/components/` (`Process`: home and services; `Pitch`: home and work, counted from `LIVE`) |
-| Client testimonials | Posted from the admin panel at `/admin/testimonials` (add, edit, publish or hide, reorder, delete) and kept in the `testimonials` table. `src/lib/testimonials.ts` reads the published ones through Next's data cache; saving in the panel expires it, so the site changes at once. Drawn by `VoicesSection` (home, work) and `VoiceQuote` (the linked case study, the contact page). With none published the site leaves those sections out; on a developer's machine outlines stand in |
-| The pieces that fill in the contact form | `src/components/`: `BriefBuilder` (contact: tap what you need, the words land in the form), `PlanDial` (plans), `NotePicker` (field notes). `PlanDial` links to `/contact?from=brief:<keys>;m=<months>`, which `BriefBuilder` reads to pre-pick; its options are `BRIEF` in `src/app/contact/page.tsx` |
-| Palette, type and section styles | `src/styles/` (`base.css` holds the tokens, `shell.css` the header, menu, curtains, footer and the sections shared between pages, `top.css` the home chapters, `motion.css` the shared reveals and the pointer ring) |
-| Admin panel | `src/app/admin/` and `src/styles/admin.css`; see Admin below |
-| Images | `public/media/`; live-site captures (2000 × 1250) in `public/work/live/` |
+| The nine builds (copy, colours, links, what each client said as a fallback), the facts about Hitarth | `src/site/lib/cases.ts`, `src/site/lib/site.ts` |
+| Pages, their menu colours and the curtain each one arrives with | `src/site/lib/routes.ts` |
+| A page and its design | `src/app/(site)/<page>/page.tsx` and the `.css` beside it. Home is `(site)/page.tsx` with `home.css`; a case study is `(site)/work/[id]` drawn by `src/site/components/case/CasePage.tsx` |
+| Header, menu, loader, curtains, pointer | `src/site/components/` (`Shell`, `Loader`, `Cursor`) and `src/app/(site)/shell.css` |
+| The hero about Hitarth and the ring of clients under it | `src/site/components/home/` (`Me`, `Ring`) |
+| The two plans and the quote builder | `src/site/lib/pricing.ts`, `src/site/components/Pricing.tsx`. "Send this quote" carries the built quote to the contact form |
+| The contact form | `src/site/components/EnquiryForm.tsx` (what the buttons pre-fill) and `src/site/actions/enquiry.ts` (the server action that saves the enquiry as a lead in the panel). A link to `/contact?from=<where>` records where the enquiry began |
+| Blog posts | `content/blog/*.md` (front matter: title, description, excerpt, date, tags). They appear at `/blog` and `/blog/<slug>`; the three on the front page of `/blog` are `featuredNotes` in `src/site/lib/site.ts` |
+| Client testimonials | Posted from the panel at `/admin/testimonials` and kept in the `testimonials` table; `src/site/lib/voices.ts` puts them on the home page, the contact page and the client's case study. Without a database (a developer's machine) the quotes in `src/site/lib/site.ts` stand in |
+| Name, social links | `src/content/profile.ts` |
+| The questions answered on Pricing, About and Systems | `src/site/lib/answers.ts`. The same list is printed on the page and sent to search engines, so they cannot drift apart |
+| Admin panel | `src/app/(engine)/admin/` and `src/styles/admin.css`; see Admin below |
+| Images | `public/assets/` (captures of the client sites, portraits, the systems page); `public/media/notes/` holds a rendered cover for each post (made with `tools/covers/`, alt text in `src/content/covers.ts`) |
 
-## Pictures
+## Search and AI answers
 
-Three kinds, each used for one thing:
+- **Titles, descriptions, canonical addresses**: each page exports its own `metadata`; the pattern is `<page> · Hitarth Desai`, set in `src/app/(site)/layout.tsx`.
+- **Structured data**: `src/site/lib/seo.ts` holds one description of the person, the site and the practice, and every page links to them by id (`JsonLd` prints it). Case studies, posts, the plans and the question lists each add their own.
+- **`/sitemap.xml`** (`src/app/sitemap.ts`) lists every page, case study and post with its picture. **`/robots.txt`** (`src/app/robots.ts`) allows search engines and the AI crawlers by name, and keeps `/admin`, `/unsubscribe` and `/api/` out.
+- **`/llms.txt`** and **`/llms-full.txt`** (`src/site/lib/llms.ts`) give language models the site as plain text: who he is, what he charges, the nine builds, and every post in full.
+- **Share images**: every page has an `opengraph-image.tsx` beside it, drawn by `src/lib/og.tsx` in that page's colours with the Open Sans files in `src/fonts/`.
+- **Only the real site is indexed.** On any other address (a preview, a developer's machine) `robots.txt` disallows everything, pages carry `noindex`, and Google Tag Manager does not load.
+- **Verification**: set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` in Vercel to print the two verification tags. A DNS record works just as well and needs neither.
+- **Old addresses** redirect for good (`next.config.ts`): `/services` to `/pricing`, `/notes` to `/blog`, `/projects` to `/work`, and each old `/projects/<slug>` to its case study or to `/systems`.
 
-- **Live-site captures** (`public/work/live/`) for the six projects that are live sites.
-- **Photographs** (`public/media/portraits/`, `public/media/field/`, `public/media/hero-stair.webp`) for people, the guitar and the bar. They stay black and white. The one exception is the portrait that opens the home page (`public/media/hero-suit.webp`): it is not a photograph but a picture generated with vidIQ from two of them, kept in colour and white-balanced so its wall matches the page.
-- **Rendered covers** for everything that has no photograph: every field note (`public/media/notes/<slug>.webp`, plus a 720px `<slug>-s.webp`), the four projects without a live site and the six services (`public/media/specimens/`). They are objects in steel, black and one band of red lacquer, ray-marched in a fragment shader; the scenes, the renderer and how to add a cover for a new note are in `tools/covers/`. Alt text for each lives in `src/content/covers.ts`. A note published before its cover exists borrows another note's.
+Measurement is Google Tag Manager (`GTM-MZBP685D`, which carries GA4). `src/site/components/Tracking.tsx` names every link and button click by where it sits on the page, and the contact form reports `form_start` and `generate_lead`.
 
-The visual system (ivory paper and ink grounds, one red, Archivo set heavy and narrow in capitals for display, Newsreader for quoted lines, Geist for text and small tracked labels, square corners throughout) is defined in `src/styles/base.css`. The share images (`src/lib/og.tsx`) are still drawn with the Open Sans files in `src/fonts/`, which also holds their licence.
-
-Motion respects `prefers-reduced-motion`: the loader, smooth scrolling, the pinned sections, the page curtains and the scroll reveals all stand down, and the content stays readable without JavaScript.
+Motion respects `prefers-reduced-motion`: the loader, smooth scrolling, the pinned sections and the curtains all stand down, and every page reads in full without JavaScript.
 
 ## Admin
 
@@ -48,7 +56,8 @@ Motion respects `prefers-reduced-motion`: the loader, smooth scrolling, the pinn
 
 - **Sign-in is by passkey only**, and the panel holds at most two. While none exists, `/admin/login` asks for `ADMIN_PASSWORD` once, as a setup code, to create the first; the second is added from Settings. The last passkey cannot be removed from the panel. If both are lost, delete the rows of the `passkeys` table in Neon and the setup code works again. A session belongs to the passkey that opened it and lasts 14 days: removing a passkey signs out every browser that came in with it, and a cookie that names no passkey (one left from the old password sign-in) is refused. Passkeys are tied to `hitarthdesai.com`, so they do not work on a `*.vercel.app` preview address.
 - **Next** (`/admin`) ranks what to do by what it is expected to bring in. The model is in `src/lib/advisor/`: it learns reply and payment rates from the panel's own data, and until there is enough of it leans on the starting guesses in `START` (`src/lib/advisor/model.ts`), which are assumptions to replace with real numbers.
-- A form sent after the session has ended is not saved: the panel shows `src/app/admin/(panel)/error.tsx`, which says so and offers a reload that leads back to sign-in.
+- A form sent after the session has ended is not saved: the panel shows `src/app/(engine)/admin/(panel)/error.tsx`, which says so and offers a reload that leads back to sign-in.
 - **Income** records payments and shows the month against the monthly goal (set in Settings; ₹10,00,000 by default) and how much of it is on retainer.
-- **Analytics** (`/admin/analytics`) has four views. *Visitors* reads Google Analytics (`src/lib/ga4.ts`): who came, and under it which sources and first pages stayed and sent an enquiry (`getDeeper`); if that second report fails, the first still shows. *Outreach* and *Money* are counted from the panel's own tables (`src/lib/insights.ts`): where job posts drop out between found and paid, who answers by kind of job, fit score, address and day, which button on the site an enquiry began from, income by month split into projects and retainers, and the pace towards the goal. Reply rates only count companies that have had 14 days to answer. *Model* replays the reply model against the companies already emailed, rating each from earlier outcomes only (`backtest` and `verdict` in `src/lib/advisor/model.ts`), and says whether its top third out-answers the rest by more than luck; it needs 60 emailed companies and 8 replies before it will say anything.
-- Testimonials, companies, emails and settings each have their own page; the panel shares the site's type and colours (`src/styles/admin.css`, ink by default with a paper look behind the theme button).
+- **Analytics** (`/admin/analytics`) has five views. *Visitors* reads Google Analytics (`src/lib/ga4.ts`): who came, and under it which sources and first pages stayed and sent an enquiry (`getDeeper`); if that second report fails, the first still shows. *Search* reads Google Search Console (`src/lib/gsc.ts`) with the same service account, which must also be a user of the property named by `GSC_SITE_URL` (Restricted is enough): clicks, impressions, click-through rate and position for the 28 days that ended three days ago against the 28 before, searches for your name against all others, outside India against India, the searches and pages worth working on ranked by the clicks a fix could add, and which sitemaps Google has read. Each of its reports loads on its own, so one failing leaves the rest, and a refusal from Google is answered with the steps that fix it. *Outreach* and *Money* are counted from the panel's own tables (`src/lib/insights.ts`): where job posts drop out between found and paid, who answers by kind of job, fit score, address and day, which button on the site an enquiry began from, income by month split into projects and retainers, and the pace towards the goal. Reply rates only count companies that have had 14 days to answer, and so does the model: a reply on day 3 is counted on day 14, with everyone else emailed that day. *Model* replays the reply model against the companies already emailed, a batch at a time, rating each batch only from the companies emailed before it (`backtest` and `verdict` in `src/lib/advisor/model.ts`), and says whether the third it rates highest in each batch out-answers the rest by more than luck; it needs 60 companies emailed 14 or more days ago and 8 replies among them before it will say anything, and at that size it will often miss a real pattern.
+- **Testimonials** are filed under one of the builds on the site (`TESTIMONIAL_PROJECTS` in `src/lib/testimonials.ts`). The site draws each one in its client's colours, on the home page and on that client's page, so one filed under no build is kept in the panel and not shown.
+- Companies, emails and settings each have their own page. The panel is drawn in the site's black, bone and lime with its three typefaces (Unbounded, Hanken Grotesk, JetBrains Mono); all of it is `src/styles/admin.css`, black by default with a bone look behind the theme button.
