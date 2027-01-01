@@ -12,7 +12,7 @@ type Card = {
   title: string;
   /** The line along the foot, right-hand side. */
   foot?: string;
-  /** Ground, ink and accent. The default is the site's own black, bone and lime; a client build passes its palette. */
+  /** Ground, ink and accent. The default is the site's own black, bone and vermilion; a client build passes its palette. */
   bg?: string;
   ink?: string;
   acc?: string;
@@ -20,8 +20,8 @@ type Card = {
   initial?: string;
 };
 
-/** Black card: a lime kicker, a heavy title, and the name along the foot. */
-export async function ogCard({ kicker, title, foot = "Websites · Software · AI systems", bg = "#0a0a0a", ink = "#f5f5f0", acc = "#d2ff3a", initial }: Card) {
+/** Black card: a vermilion kicker, a heavy title, and the name along the foot. */
+export async function ogCard({ kicker, title, foot = "Websites · Software · AI systems", bg = "#0a0a0a", ink = "#f5f5f0", acc = "#ff4d1f", initial }: Card) {
   const [display, text, bold] = await Promise.all([font("display.woff"), font("text.woff"), font("text-bold.woff")]);
   const size = title.length > 70 ? 66 : title.length > 40 ? 84 : title.length > 18 ? 112 : 168;
   return new ImageResponse(

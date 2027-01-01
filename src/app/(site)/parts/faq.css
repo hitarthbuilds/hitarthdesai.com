@@ -60,7 +60,7 @@
 .pg--about .faq__kick b {
   color: inherit;
 }
-/* Black on the red, at full strength: anything fainter is hard to read here. */
+/* Black on the grey stock, at full strength, to match the weight of the poster type. */
 .pg--about .faq__list dd {
   color: #0b0b0b;
   font-weight: 500;
