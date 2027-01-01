@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
 import { PROFILE } from "@/content/profile";
 import { track, type EventParams } from "@/lib/analytics";
+import { usePath } from "@/site/lib/path";
 
 /**
  * GA4 events for the whole site, without touching individual components. Page views come from the
@@ -27,7 +27,7 @@ import { track, type EventParams } from "@/lib/analytics";
  * its parameters (data-track-file-name → file_name).
  */
 export function Tracking() {
-  const pathname = usePathname();
+  const pathname = usePath();
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
