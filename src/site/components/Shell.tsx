@@ -1,11 +1,12 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Lenis from "lenis";
 import { faceOf, Gate } from "@/site/lib/gate";
 import { finePointer, gsap, reduced, ScrollTrigger, seenBefore } from "@/site/lib/motion";
 import { pages, routeFor, type Route } from "@/site/lib/routes";
+import { usePath } from "@/site/lib/path";
 import { getLenis, scrollToId, scrollToY, setLenis } from "@/site/lib/scroll";
 import { store } from "@/site/lib/store";
 import Cursor from "./Cursor";
@@ -149,7 +150,7 @@ const LINKS = pages.filter((p) => p.href !== "/" && p.href !== "/contact");
 
 export default function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePath();
   const [open, setOpen] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
