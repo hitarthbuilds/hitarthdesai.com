@@ -11,6 +11,7 @@ import {
   getSitemaps,
   gscConfigured,
   gscSite,
+  gscSiteInUse,
   pageLabel,
   siteHost,
   type Day,
@@ -61,7 +62,7 @@ async function Report() {
   if (totals.error instanceof GscError && FIXES.includes(totals.error.kind)) return <Fix error={totals.error} />;
   // Two separate reports failing means Google can't be reached at all: say so once, not once a section.
   if (!totals.data && !places.data) return <Problem error={totals.error} />;
-  const site = gscSite();
+  const site = await gscSiteInUse();
   const host = siteHost(site);
   const sitemaps = (
     <Part load={getSitemaps} wait="Checking what Google has read…">
@@ -615,7 +616,7 @@ function Fix({ error }: { error: GscError }) {
             title: "Reload this page.",
             body: (
               <>
-                Access starts within a minute or two. If Search Console lists your property as an address (<code>https://{siteHost(site) || "example.com"}/</code>) rather than a domain, set <code>GSC_SITE_URL</code> to that in {vercel} and redeploy.
+                Access starts within a minute or two. The panel looks for the domain property first and for the address property (<code>https://{siteHost(site) || "example.com"}/</code>) second, so either kind works. Set <code>GSC_SITE_URL</code> in {vercel} only if yours has another name.
               </>
             ),
           },
@@ -737,7 +738,7 @@ function Setup() {
           title: "Add the key to Vercel and redeploy.",
           body: (
             <>
-              In {vercel} (Production), set <code>GA4_SERVICE_ACCOUNT</code> to everything inside the JSON file. The panel reads <code>{site}</code>; if Search Console lists your property as an address instead, set <code>GSC_SITE_URL</code> to that, closing slash included.
+              In {vercel} (Production), set <code>GA4_SERVICE_ACCOUNT</code> to everything inside the JSON file. The panel reads <code>{site}</code>, or the address property (<code>https://{siteHost(site) || "example.com"}/</code>) if that is the one the account can read. Set <code>GSC_SITE_URL</code> only if yours has another name.
             </>
           ),
         },
