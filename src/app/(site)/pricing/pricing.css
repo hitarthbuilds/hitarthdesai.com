@@ -269,3 +269,77 @@
   padding-left: 6px;
   opacity: 1;
 }
+
+/* The cost guides: four questions, set like lines on a statement. */
+.pr-guides {
+  padding: clamp(50px, 9vh, 110px) var(--gut) clamp(50px, 9vh, 110px);
+}
+.pr-guides > .mono {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--cream);
+  color: var(--dim);
+}
+.pr-guides > .mono b {
+  font-weight: 500;
+  color: var(--gold);
+}
+.pr-guides ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pr-guides li a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 6px clamp(14px, 2vw, 30px);
+  padding: clamp(14px, 2.6vh, 26px) 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.pr-guides li a > span {
+  font: 400 clamp(25px, 3.7vw, 62px) / 1 var(--serif);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.pr-guides li a > b {
+  color: var(--gold);
+  white-space: nowrap;
+}
+.pr-guides li a > i {
+  font: 400 clamp(20px, 2vw, 32px) / 1 var(--serif);
+  font-style: normal;
+  transition: transform 0.4s var(--ease);
+}
+.pr-guides li a:hover > span {
+  font-style: italic;
+  color: var(--gold);
+}
+.pr-guides li a:hover > i {
+  transform: translateX(8px);
+}
+.pr-guides__hire {
+  margin-top: 18px;
+  color: var(--dim);
+}
+.pr-guides__hire a {
+  color: var(--cream);
+}
+@media (max-width: 620px) {
+  .pr-guides li a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .pr-guides li a > b {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .pr-guides li a > i {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+}

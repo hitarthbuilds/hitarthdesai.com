@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { Door, Foot } from "@/site/components/Door";
 import Faq from "@/site/components/Faq";
 import JsonLd from "@/site/components/JsonLd";
+import { Whole } from "@/site/components/ui";
 import Pricing from "@/site/components/Pricing";
 import { PRICING_QA } from "@/site/lib/answers";
+import { costs } from "@/site/lib/cost";
+import { money } from "@/site/lib/pricing";
 import { crumbs, faqPage, graph, OFFERS, PRACTICE, webPage } from "@/site/lib/seo";
 import "../parts/quote.css";
 import "./pricing.css";
@@ -28,6 +31,28 @@ export default function PricingPage() {
         <span className="mono">No. 000299</span>
       </div>
       <Pricing />
+      <nav className="pr-guides" aria-labelledby="guides-t">
+        <p className="mono" id="guides-t" data-reveal="">
+          <b>Cost guides</b>
+          <span>Four questions, each worked out line by line</span>
+        </p>
+        <ul>
+          {costs.map((c) => (
+            <li key={c.slug} data-reveal="">
+              <a href={`/cost/${c.slug}`} data-cursor="Open the guide">
+                <span>
+                  <Whole text={c.h1} />
+                </span>
+                <b className="mono">{c.lcd.over.startsWith("Fixed") ? `${money(c.lcd.usd)}, fixed` : `from about ${money(c.lcd.usd)}`}</b>
+                <i aria-hidden="true">→</i>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="pr-guides__hire" data-reveal="">
+          Hiring for a role instead of a project? <a href="/hire">See who you can hire →</a>
+        </p>
+      </nav>
       <Faq title="Before you ask for a quote." list={PRICING_QA} />
       <Door from="/pricing" />
       <Foot />

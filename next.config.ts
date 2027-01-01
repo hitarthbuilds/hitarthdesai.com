@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
       { source: "/projects", destination: "/work", permanent: true },
       { source: "/projects/shah-bv", destination: "/work/shahbv", permanent: true },
       { source: "/projects/:slug(seerflow|shott|fossae|barenature|reaxon)", destination: "/work/:slug", permanent: true },
+      // The cost guides have no index of their own; Pricing is where they are listed.
+      { source: "/cost", destination: "/pricing", permanent: false },
       // The open-source tools had case studies of their own; they are listed on Systems now.
       { source: "/projects/:slug", destination: "/systems", permanent: true },
     ];

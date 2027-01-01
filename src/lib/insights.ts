@@ -76,6 +76,8 @@ export function origin(page: string | null) {
   const [kind, detail = ""] = page.split(":");
   if (kind === "brief") return "Plans · built a brief";
   if (kind === "plan") return `Pricing · ${detail.replace(/-/g, " ") || "a plan"}`;
+  if (kind === "hire") return `Hire · ${detail.split(";")[0].replace(/-/g, " ") || "the index"}`;
+  if (kind === "cost") return `Cost guide · ${detail.split(";")[0].replace(/-/g, " ") || "a guide"}`;
   if (kind === "service") return `${detail === "ai-systems" ? "Systems" : "Services"} · ${detail.replace(/-/g, " ") || "a service"}`;
   return BUTTONS[kind] ?? kind;
 }

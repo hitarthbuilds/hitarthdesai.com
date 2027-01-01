@@ -1,5 +1,7 @@
 import type { Case } from "@/site/lib/cases";
-import { nextPage, type Page } from "@/site/lib/routes";
+import { costs } from "@/site/lib/cost";
+import { hires } from "@/site/lib/hire";
+import { nextPage, pageBy, type Page } from "@/site/lib/routes";
 import { person } from "@/site/lib/site";
 import { Clock } from "./client-bits";
 import { Ext } from "./ui";
@@ -8,8 +10,9 @@ import { Ext } from "./ui";
   The bottom of every page is the front of the next one: a band in the next page's colours and type.
   Clicking it plays that page's curtain.
 */
-export function Door({ from }: { from: string }) {
-  const p: Page = nextPage(from);
+export function Door({ from, to }: { from?: string; to?: string }) {
+  // Pages outside the ring of seven say where their door leads.
+  const p: Page = to ? pageBy(to) : nextPage(from ?? "/");
   return (
     <a className={`door door--${p.slug}`} href={p.href} style={{ background: p.bg, color: p.ink }} data-cursor="Go">
       <span className="door__kick mono">Next page · {p.kicker}</span>
@@ -54,6 +57,26 @@ export function Foot() {
       <p>
         <a href="/contact">Start a project →</a>
       </p>
+      <nav className="foot__more" aria-label="Hire and cost guides">
+        <p>
+          <a href="/hire">
+            <b>Hire</b>
+          </a>
+          {hires.map((h) => (
+            <a key={h.slug} href={`/hire/${h.slug}`}>
+              {h.label}
+            </a>
+          ))}
+        </p>
+        <p>
+          <b>What it costs</b>
+          {costs.map((c) => (
+            <a key={c.slug} href={`/cost/${c.slug}`}>
+              {c.label}
+            </a>
+          ))}
+        </p>
+      </nav>
     </footer>
   );
 }

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { sendEnquiry, type EnquiryState } from "@/site/actions/enquiry";
+import { BRIEF_KEY } from "@/site/lib/run";
 
 const START: EnquiryState = { sent: false, error: "", values: {} };
 
@@ -21,11 +22,11 @@ const WHEN = ["This month", "In 1–3 months", "Just exploring"];
 /* The line the buttons write at the top of the message, so it can be found and replaced. */
 const OPENER = /^Looking for: [^\n]*\.\n*/;
 /* Where the price builder leaves its quote for this form to pick up. */
-export const BRIEF_KEY = "hd-brief";
+export { BRIEF_KEY };
 
-/* What a link asked for: `plan:landing-page`, `service:saas`, `brief:websites,care-plan`. */
+/* What a link asked for: `plan:landing-page`, `service:saas`, `brief:websites,care-plan`, or `hire:ai-engineer;ai-systems` (the page, then the box). */
 function asked(from: string) {
-  const m = /^(?:brief|service|plan):([^;]+)/.exec(from);
+  const m = /^(?:brief|service|plan):([^;]+)/.exec(from) ?? /^(?:hire|cost):[^;]+;([^;]+)/.exec(from);
   const valid = new Set(WANT.map((w) => w.key));
   return m ? [...new Set(m[1].split(","))].filter((k) => valid.has(k)) : [];
 }

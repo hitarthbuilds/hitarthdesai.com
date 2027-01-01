@@ -119,6 +119,12 @@ export default function Systems() {
         <span>AI systems and AI features are scoped first and quoted. Send a few lines.</span>
       </a>
 
+      <p className="sy-more" data-reveal="">
+        <span className="sy-cmd">$ ls ~/before-you-write</span>
+        <a href="/hire/ai-engineer">hire-an-ai-engineer</a>
+        <a href="/cost/ai-agent">what-an-ai-agent-costs</a>
+      </p>
+
       <Faq title="what people ask first." list={SYSTEMS_QA} />
       <Door from="/systems" />
       <Foot />

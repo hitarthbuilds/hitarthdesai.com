@@ -9,7 +9,7 @@ import { useGo } from "../Shell";
 import { Arrow } from "../ui";
 
 /* Loads this build into the quote builder and travels to the pricing page. */
-export function PriceIt({ preset, like, className = "btn" }: { preset: Preset; like: string; className?: string }) {
+export function PriceIt({ preset, like, className = "btn", children }: { preset: Preset; like: string | null; className?: string; children?: ReactNode }) {
   const go = useGo();
   return (
     <button
@@ -21,7 +21,7 @@ export function PriceIt({ preset, like, className = "btn" }: { preset: Preset; l
         go("/pricing#quote", { x: e.clientX, y: e.clientY });
       }}
     >
-      Price one like it <Arrow dir="right" />
+      {children ?? "Price one like it"} <Arrow dir="right" />
     </button>
   );
 }

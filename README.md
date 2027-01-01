@@ -28,6 +28,8 @@ Moving between the two is a full page load. Inside the site, `Shell` draws the h
 | The hero about Hitarth and the ring of clients under it | `src/site/components/home/` (`Me`, `Ring`) |
 | The two plans and the quote builder | `src/site/lib/pricing.ts`, `src/site/components/Pricing.tsx`. "Send this quote" carries the built quote to the contact form |
 | The contact form | `src/site/components/EnquiryForm.tsx` (what the buttons pre-fill) and `src/site/actions/enquiry.ts` (the server action that saves the enquiry as a lead in the panel). A link to `/contact?from=<where>` records where the enquiry began |
+| The hire pages (`/hire`, `/hire/<role>`) | `src/site/lib/hire.ts` holds every word; `src/site/components/hire/HireSheet.tsx` and `src/app/(site)/hire/hire.css` draw the sheet. Prices are read from `src/site/lib/site.ts`, never typed in |
+| The cost guides (`/cost/<topic>`) | `src/site/lib/cost.ts` (words, and which builds are worked out), `src/site/components/cost/`, `src/app/(site)/cost/cost.css`. Change `COST_UPDATED` when the figures are checked again. `/cost` itself sends visitors to Pricing |
 | Blog posts | `content/blog/*.md` (front matter: title, description, excerpt, date, tags). They appear at `/blog` and `/blog/<slug>`; the three on the front page of `/blog` are `featuredNotes` in `src/site/lib/site.ts` |
 | Client testimonials | Posted from the panel at `/admin/testimonials` and kept in the `testimonials` table; `src/site/lib/voices.ts` puts them on the home page, the contact page and the client's case study. Without a database (a developer's machine) the quotes in `src/site/lib/site.ts` stand in |
 | Name, social links | `src/content/profile.ts` |
