@@ -1,7 +1,7 @@
 ---
 title: "Whose Problem Is It? Making SeerFlow's Connection Status Tell the Truth"
-seoTitle: "Integration Health Status That Blames the Right Party: Fleet-Wide Failure Detection, First-Sync Grace and Visible Rejected Records | Hitarth Desai"
-description: "How SeerFlow stopped telling merchants to reconnect when the fault was ours: detecting when Shopify refuses most stores at once, keeping webhooks and uploads from overwriting a login's real state, giving new connections a grace period, dropping a cursor that keeps failing, and listing every record it could not save with the reason."
+seoTitle: "Integration Health Status That Blames the Right Party | Hitarth Desai"
+description: "How SeerFlow stopped telling merchants to reconnect when the fault was ours, and now works out who actually failed before it shows a connection status."
 excerpt: "A wrong app secret on our side would have told every Shopify merchant to reconnect their store. A webhook could flip a refused login back to connected. A store connected five minutes ago showed up as a problem. Each was a status message blaming the wrong party, and each one is now decided by asking who actually failed."
 slug: whose-problem-is-it-connection-health-seerflow
 date: 2026-12-21

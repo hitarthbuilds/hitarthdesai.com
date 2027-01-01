@@ -1,7 +1,7 @@
 ---
 title: "One Set of Facts: How SeerFlow Ingests Gateways, Couriers and Marketplaces"
 seoTitle: "Provider Ingestion, Adapters & Normalized Facts in SeerFlow | Hitarth Desai"
-description: "Inside SeerFlow's provider-ingestion layer: one adapter contract for nearly twenty payment gateways, couriers, storefronts and ad platforms, integer-paise normalized schemas, row-level validation, deferred Retry-After, ordered courier status classification and alerts for sources that go quiet."
+description: "Inside SeerFlow's ingestion layer: one adapter contract for nearly twenty gateways, couriers, storefronts and ad platforms, all feeding one set of facts."
 excerpt: "Every payment gateway, courier and marketplace speaks its own dialect, and most of them change it without telling you. SeerFlow's rule is that none of those dialects reach business logic. Adapters translate, validation counts what it drops, and a source that goes quiet is treated as a fault, not a calm day."
 slug: provider-ingestion-normalized-facts-seerflow
 date: 2026-12-08

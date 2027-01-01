@@ -1,6 +1,6 @@
 ---
 title: "A Title Is a Label: How SeerFlow Tells Which Product Is Which"
-seoTitle: "Product Identity in E-commerce Analytics: Variants, SKUs and Renames | Hitarth Desai"
+seoTitle: "Product Identity in E-commerce Analytics | Hitarth Desai"
 description: "Rename a product and a report grouped by title splits it in two. How SeerFlow identifies a product line by variant, then SKU, then the line itself, uses the store's catalogue to add sizes together, and always shows today's name."
 excerpt: "Rename a product and its returns split across two rows, each half as bad as the truth. Grouping by title is the easiest query to write, and it goes wrong in two opposite ways."
 slug: title-is-a-label-product-identity-seerflow

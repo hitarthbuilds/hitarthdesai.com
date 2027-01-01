@@ -1,7 +1,7 @@
 ---
 title: "Unknown Is Not Zero: How SeerFlow's Cash Forecast Handles What It Hasn't Measured"
-seoTitle: "Cash Flow Forecasting with Missing Data: Measured-or-Excluded Estimates in SeerFlow | Hitarth Desai"
-description: "Inside SeerFlow's cash forecast: why every deduction from projected sales (returns, gateway fees, COD timing, team cost) is either measured from the brand's own records or left out with a reason, how a failing estimate drops itself instead of the forecast, and why sales aren't projected at all without 56 unbroken known days."
+seoTitle: "Cash Flow Forecasting with Missing Data | Hitarth Desai"
+description: "Every deduction in SeerFlow's cash forecast is either measured from the brand's own records or left out with a reason. Why it never fills a gap with zero."
 excerpt: "The most dangerous number in a cash forecast is a zero that means 'we didn't know'. SeerFlow's forecast treats every figure as measured or excluded, and every exclusion carries its reason to the screen."
 slug: unknown-is-not-zero-cash-forecast-seerflow
 date: 2026-12-11

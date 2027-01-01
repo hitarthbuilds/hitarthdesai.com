@@ -1,7 +1,7 @@
 ---
 title: "Rolling Back Code Without Rolling Back the Database: A Rollback-Safe Flag for Every Migration"
-seoTitle: "Rollback-Safe Alembic Migrations: Letting an Older Image Run on a Newer Schema | Hitarth Desai"
-description: "How SeerFlow's release controller decides whether an older Docker image may run against a database that has moved on: every Alembic revision declares rollback_safe, the live API walks the revision graph to find what was applied since, and an AST-based test fails any revision that claims to be additive but drops, alters or rewrites existing schema."
+seoTitle: "Rollback-Safe Alembic Migrations | Hitarth Desai"
+description: "How SeerFlow decides whether an older Docker image may run on a newer database: each migration declares if it is rollback-safe, and a test checks the claim."
 excerpt: "SeerFlow's rollback used to fail with a bare 'Schema mismatch' after any migration at all. Now each migration says whether the previous image can still run on the schema it leaves, a test checks that claim, and a refusal names the revision that blocked it."
 slug: rollback-safe-migrations-seerflow
 date: 2026-12-13

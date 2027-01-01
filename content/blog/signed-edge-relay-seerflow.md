@@ -1,6 +1,6 @@
 ---
 title: "The Signed Edge Relay: How SeerFlow's Public Site Talks to Its Product API"
-seoTitle: "Signed Edge Relays, HMAC Client Identity & Fail-Closed Intake in SeerFlow | Hitarth Desai"
+seoTitle: "Signed Edge Relays and HMAC Client Identity | Hitarth Desai"
 description: "Inside SeerFlow's same-origin relay layer: how a public marketing site forwards leads and diagnosis events to a private product API with allowlisted routes, hard body caps, HMAC-signed client identity, consent-aware forwarding and fail-closed defaults."
 excerpt: "A marketing site is the most exposed surface a product has, and it still has to write into the product's database. SeerFlow never lets the browser talk to the API directly. Every write goes through a small, boring, signed relay that decides what is allowed, who the caller is, and what happens when anything is missing."
 slug: signed-edge-relay-seerflow

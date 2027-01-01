@@ -1,6 +1,6 @@
 ---
 title: "Beyond Prompt Engineering: The AI Systems Layer Production LLM Apps Need"
-seoTitle: "Beyond Prompt Engineering: The AI Systems Layer Production LLM Apps Need | Hitarth Desai"
+seoTitle: "Beyond Prompt Engineering: The AI Systems Layer | Hitarth Desai"
 description: "Production LLM apps need more than prompts. Hitarth Desai explains the systems layer around AI models: schemas, validation, observability, retries, source transparency, and product-grade reliability."
 excerpt: "Prompt engineering starts the prototype. AI systems engineering is the layer that turns a model capability into a reliable product through contracts, validation, observability, and bounded failure handling."
 slug: beyond-prompt-engineering-ai-systems-layer

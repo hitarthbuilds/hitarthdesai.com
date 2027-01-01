@@ -1,7 +1,7 @@
 ---
 title: "One Calculation, Many Screens: Why SeerFlow's Pages Stopped Doing Arithmetic"
-seoTitle: "Server-Side Metrics for Dashboards: One Calculation per Number and a Test That Blocks Frontend Math | Hitarth Desai"
-description: "How SeerFlow moved every figure a merchant reads to one calculation on the server: product sales shared to the paisa after discounts, bank cash added up once, days that add up to the headline, and a frontend test that blocks a release when a page starts summing rows or dividing figures itself, with an allowlist that may only shrink."
+seoTitle: "Server-Side Metrics: One Calculation per Number | Hitarth Desai"
+description: "How SeerFlow moved every figure a merchant reads to one calculation on the server, and the frontend test that blocks a release when a page does its own math."
 excerpt: "The company page counted a brand's orders one way and Key numbers another. Products added up to more than the sales. The home page added up bank balances in the browser, old ones included. SeerFlow now works each number out once, on the server, and a test blocks any page that starts working one out again."
 slug: one-calculation-many-screens-seerflow
 date: 2026-12-20

@@ -1,7 +1,7 @@
 ---
 title: "Seven Weeks of Silence: Why SeerFlow Stopped Waiting for Easebuzz Webhooks and Started Asking"
-seoTitle: "Webhook vs Polling for Payment Gateway Payouts: Pulling Easebuzz Settlements Day by Day | Hitarth Desai"
-description: "Three brands connected Easebuzz to SeerFlow with a webhook address, and in seven weeks not one payout arrived. How we switched to reading payouts with the merchant's key and salt, made the first contact forgiving, and stopped one unreadable day from holding back every day after it."
+seoTitle: "Webhooks vs Polling for Payment Gateway Payouts | Hitarth Desai"
+description: "Three brands connected Easebuzz by webhook, and in seven weeks not one payout arrived. How SeerFlow switched to reading payouts day by day instead."
 excerpt: "A webhook integration that never fires looks exactly like a merchant with no payouts. After seven quiet weeks, SeerFlow started asking Easebuzz for payouts one day at a time. The interesting part wasn't the polling. It was deciding what to do with a reply nobody had seen before."
 slug: pull-dont-wait-easebuzz-payouts-seerflow
 date: 2026-12-19

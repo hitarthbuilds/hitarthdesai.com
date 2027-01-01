@@ -1,7 +1,7 @@
 ---
 title: "Allowed to Say 'I Don't Know Yet': How SeerFlow Predicts When a Payout Lands"
-seoTitle: "Settlement Delay Prediction with Empirical Lag Quantiles & a Scored Prediction Ledger in SeerFlow | Hitarth Desai"
-description: "Inside SeerFlow's settlement-delay model: why a trained regressor was retired for per-provider empirical lag quantiles (median and P80), a minimum-history rule that shows 'unknown' instead of a guess, a rolling 60-payout window, and an immutable ledger that scores every prediction when the money actually arrives."
+seoTitle: "Predicting Settlement Delays with Lag Quantiles | Hitarth Desai"
+description: "Why SeerFlow retired a trained model for simple lag quantiles to predict when a payout lands, says 'unknown' when history is short, and scores every guess."
 excerpt: "A D2C founder doesn't need a gradient-boosted model of payout delay. They need to know when the money will land, how late it could be, and whether that estimate has ever been right. SeerFlow's settlement-delay model is two quantiles, a minimum-history rule and a ledger that grades itself."
 slug: settlement-lag-quantiles-seerflow
 date: 2026-12-10

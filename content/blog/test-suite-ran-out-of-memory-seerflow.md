@@ -1,7 +1,7 @@
 ---
 title: "The Test Suite That Took Down Its Build Machine: Three Memory Leaks in One Day"
-seoTitle: "Debugging pytest Memory Leaks in CI: FastAPI dependency_overrides, SQLite Engines and Sharded Test Runs | Hitarth Desai"
-description: "How SeerFlow's release test suite killed an 8 GB Cloud Build machine three times in one day without a trace, and the four changes that fixed it: a faulthandler watchdog that names a hung test, clearing FastAPI's dependency caches, collecting undisposed SQLite engines, and running the suite as ten pytest processes."
+seoTitle: "Debugging pytest Memory Leaks in CI | Hitarth Desai"
+description: "SeerFlow's test suite killed an 8 GB build machine three times in one day without a trace. The leaks behind it, and the four changes that fixed it."
 excerpt: "On 11 December SeerFlow's release build died three times with INTERNAL_ERROR and no trace of which test was running. The cause wasn't one leak but three, and the first job was making the build say where it died."
 slug: test-suite-ran-out-of-memory-seerflow
 date: 2026-12-12

@@ -1,7 +1,7 @@
 ---
 title: "Paid Out Means Said So: Why SeerFlow Switched Payout Statuses From a Denylist to an Allowlist"
-seoTitle: "Denylist vs Allowlist for Payment Gateway Statuses: Counting Only Settled Payouts as Cash Received | Hitarth Desai"
-description: "SeerFlow counted any payment-gateway payout as cash in the bank unless its status was on a short list of failed or pending words, so an on-hold or unfamiliar Cashfree status read as money received. How we turned that into an allowlist of statuses that mean paid out, kept the raw status, let a later read clear it, and fixed the allowlist itself when it first shipped too tight."
+seoTitle: "Denylist vs Allowlist for Payment Gateway Statuses | Hitarth Desai"
+description: "SeerFlow counted any payout as cash unless its status was on a list of bad words. Why we switched to a list of statuses that mean paid, and what broke first."
 excerpt: "For months, a Cashfree payout counted as cash in the bank unless its status was one of six words meaning failed or pending. Anything else, including ON_HOLD, counted as received. The fix was to flip the list around. The first version of the flipped list was too strict, and the follow-up was about what 'conservative' actually means for money."
 slug: settled-statuses-allowlist-seerflow
 date: 2026-12-17

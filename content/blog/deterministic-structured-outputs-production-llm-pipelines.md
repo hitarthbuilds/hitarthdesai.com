@@ -1,6 +1,6 @@
 ---
 title: Deterministic Structured Outputs for Production LLM Pipelines
-seoTitle: Deterministic Structured Outputs for Production LLM Pipelines | Hitarth Desai
+seoTitle: "Deterministic Structured Outputs for LLM Pipelines | Hitarth Desai"
 description: How Hitarth Desai approaches reliable structured outputs for production LLM pipelines using schema constraints, validation, and open-source tooling like confident-extract.
 excerpt: Most LLM demos fall apart in production because the output contract is an afterthought. Here's how I make structured output deterministic — schema-constrained generation, strict validation, and the operational discipline that separates a demo from a system.
 slug: deterministic-structured-outputs-production-llm-pipelines

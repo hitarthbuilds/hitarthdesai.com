@@ -1,7 +1,7 @@
 ---
 title: "Absence Isn't Evidence: How SeerFlow Reconciles Payouts Against Orders"
-seoTitle: "Payment Reconciliation, Settlement Mismatch Detection & Exception Lifecycles in SeerFlow | Hitarth Desai"
-description: "Inside SeerFlow's reconciliation engine: deterministic exception rules for settlement math, double credits and missing refunds, provider-scoped reference matching, run leases with stale-run reaping, evidence-gated resolution and content-addressed alerts for Indian D2C payouts."
+seoTitle: "Payment Reconciliation and Settlement Mismatches | Hitarth Desai"
+description: "Inside SeerFlow's reconciliation engine: fixed rules for settlement math, double credits and missing refunds, and why a missing record isn't proof."
 excerpt: "Reconciliation is where a cash-flow product either earns trust or burns it. A false 'money missing' alert sends a founder chasing a gateway for nothing; a false 'all clear' hides a real leak. SeerFlow's reconciliation engine is built around one rule: never call money reconciled, or missing, from an absence of data."
 slug: reconciliation-exceptions-seerflow
 date: 2026-12-09

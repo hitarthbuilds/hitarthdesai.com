@@ -1,6 +1,6 @@
 ---
 title: "Constrained Decoding vs Post-hoc Validation: Production LLM Extraction Needs Both"
-seoTitle: "Constrained Decoding vs Post-hoc Validation for LLM Extraction | Hitarth Desai"
+seoTitle: "Constrained Decoding vs Post-hoc Validation | Hitarth Desai"
 description: "Constrained decoding keeps LLM output closer to the target schema, but it does not replace deterministic validation. Why production extraction pipelines need both, and where each one actually helps."
 excerpt: "Constrained decoding reduces how often a model wanders off-shape. Post-hoc validation decides what your system is actually allowed to trust. Production extraction pipelines need both."
 slug: constrained-decoding-vs-post-hoc-validation-llm-extraction

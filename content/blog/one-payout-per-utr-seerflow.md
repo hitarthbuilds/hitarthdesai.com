@@ -1,7 +1,7 @@
 ---
 title: "A Payout Is Its UTR: Grouping Gateway Transactions Into the Money That Actually Hit the Bank"
-seoTitle: "Settlement Reconciliation by UTR: Grouping PayU and PhonePe Transactions Into Bank Payouts | Hitarth Desai"
-description: "Why SeerFlow stopped storing each PayU and PhonePe settlement row as its own payout: rows are customer transactions, the bank sees one credit per UTR, so payouts are now grouped by bank reference with every transaction as a signed line, totals summed from the lines, an identity check that quarantines figures that don't add up, and PayU's fee debits read as fees instead of refunds."
+seoTitle: "Settlement Reconciliation by UTR: PayU and PhonePe | Hitarth Desai"
+description: "The bank sees one credit per UTR, not one per customer payment. How SeerFlow groups PayU and PhonePe transactions into the payouts that reached the bank."
 excerpt: "PayU's settlement API returns customer transactions, not payouts. SeerFlow used to store each one as a payout of its own, which no bank statement would ever match. Now a payout is keyed on its UTR, every transaction is a line on it, and a fee debit that looked like a refund is counted as the fee it is."
 slug: one-payout-per-utr-seerflow
 date: 2026-12-14

@@ -1,7 +1,7 @@
 ---
 title: "Refused Is Not a Wrong Password: How SeerFlow Tells a Bad Login From a Login That Can't See"
-seoTitle: "401 vs 403 in API Integrations: Telling a Bad Login From Missing Access, and Stopping Refused Lookups | Hitarth Desai"
-description: "Two integration bugs in SeerFlow with the same root: treating every refusal as bad credentials. A Uniware 403 reported as a wrong password, and a courier login refused for every parcel that kept making thousands of lookups a day. How SeerFlow now separates authentication from authorisation, stops a run that can see nothing, and judges that on the whole run, not the first page."
+seoTitle: "401 vs 403: Telling a Bad Login From Missing Access | Hitarth Desai"
+description: "Two SeerFlow bugs with one root: treating every refusal as a wrong password. How it now separates a bad login from a login that can't see the data."
 excerpt: "A warehouse API answered 403 and SeerFlow told the brand their password was wrong. It wasn't, and they disconnected. A courier login was refused for every parcel and SeerFlow kept asking, thousands of times a day, for weeks. Both came from one mistake: treating every refusal as a bad login."
 slug: refused-is-not-wrong-password-seerflow
 date: 2026-12-16

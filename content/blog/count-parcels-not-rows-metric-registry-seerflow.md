@@ -1,7 +1,7 @@
 ---
 title: "Count Parcels, Not Rows: One Metric Registry for Every Return Rate in SeerFlow"
-seoTitle: "RTO Rate Metrics Done Right: A Metric Registry, Parcel Deduplication and Named Variants | Hitarth Desai"
-description: "How SeerFlow stopped showing three different return-to-origin (RTO) rates under one label: a metric registry with one definition and one implementation per measure, parcels counted by order and tracking number instead of shipment rows, pending parcels kept out of every denominator, named rate variants served beside every figure, and a guard test that fails on any new private calculation."
+seoTitle: "RTO Rate Done Right: One Metric Registry | Hitarth Desai"
+description: "How SeerFlow stopped showing three different return-to-origin rates under one label: one definition per measure, and parcels counted instead of rows."
 excerpt: "A parcel reported by both a courier feed and a tracking lookup was counted twice, a parcel still in transit counted as not returned, and each screen worked out 'returned' its own way. SeerFlow now has one registry of measures, counts parcels instead of rows, and has a test that fails the build if anyone writes a second calculation."
 slug: count-parcels-not-rows-metric-registry-seerflow
 date: 2026-12-15

@@ -1,6 +1,6 @@
 ---
 title: "AI Explains, Backend Computes: The Guardrail Architecture I'm Building Into SeerFlow"
-seoTitle: "AI Explains, Backend Computes — SeerFlow's Guardrail Architecture | Hitarth Desai"
+seoTitle: "AI Explains, Backend Computes: LLM Guardrails | Hitarth Desai"
 description: "How SeerFlow, an AI treasury and cash-flow intelligence platform for Indian D2C brands, keeps LLMs from touching financial truth: deterministic services own the numbers, AI only explains them, and a numeric guardrail enforces the boundary."
 excerpt: "I'm building SeerFlow, a cash-flow intelligence platform for Indian D2C brands. Its strictest rule has nothing to do with models and everything to do with trust: AI explains, the backend computes, and a guardrail rejects any AI output that invents a number."
 slug: ai-explains-backend-computes-seerflow
