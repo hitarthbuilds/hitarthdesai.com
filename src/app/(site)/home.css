@@ -1,8 +1,11 @@
 /* ──────────────────────────────────────────────────────────────
    Home, first screen: the person.
-   His name fills the screen and he stands in front of half of it. A lens follows the pointer:
-   inside it the photograph is a halftone print and everything white takes the accent.
-   Scrolling opens the lens until it has taken the whole screen, then the client work slides over.
+   His name fills the screen and he stands in front of half of it. A sun follows the pointer, on the
+   wall behind him: inside it the black is the accent and the type is black. He is never touched.
+   Scrolling opens the sun until it has taken the whole screen, then the client work slides over.
+
+   Back to front: the name (1), the sun's halo (2), him (3), the name again in outline (4), the words (6),
+   the sun (7, 8), him again inside the sun (9), the two photographs (10), the ticker (11).
    ────────────────────────────────────────────────────────────── */
 .hme-wrap {
   position: relative;
@@ -14,12 +17,11 @@ html.is-static .hme-wrap {
 }
 .hme {
   --p: 0;
-  --q: 0;
   --mx: 0;
   --my: 0;
   --lx: 70vw;
   --ly: 40vh;
-  --lr: 16vh;
+  --lr: 0px;
   --nm: min(17.4vw, 32vh);
   position: sticky;
   top: 0;
@@ -28,27 +30,19 @@ html.is-static .hme-wrap {
   height: 100vh;
   height: 100svh;
   min-height: 600px;
-  background: var(--black);
+  /* True black, not the page's near-black: the sun is the accent exactly only over #000. */
+  background: #000;
   color: var(--bone);
   user-select: none;
   -webkit-user-select: none;
-}
-/* Dims as the next section arrives over it. */
-.hme::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 9;
-  background: #000;
-  opacity: calc(var(--q) * 0.7);
-  pointer-events: none;
 }
 .hme__meta {
   position: absolute;
   z-index: 6;
   left: var(--gut);
   right: var(--gut);
-  top: 98px;
+  /* On a short window the name starts higher, so this line moves up with it and stays clear of it. */
+  top: min(98px, 14vh - 16px);
   display: flex;
   flex-wrap: wrap;
   gap: 4px 30px;
@@ -89,7 +83,7 @@ html.is-static .hme-wrap {
 }
 /* The same row again, in outline, in front of him: where he covers the name you still read it. */
 .hme__row--ghost {
-  z-index: 3;
+  z-index: 4;
   color: transparent;
   -webkit-text-stroke: 1.5px var(--bone);
 }
@@ -104,7 +98,7 @@ html.is-static .hme-wrap {
 
 .hme__who {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   right: -3vw;
   bottom: 0;
   height: min(79vh, 52vw);
@@ -121,44 +115,66 @@ html.is-static .hme-wrap {
   height: 100%;
   object-fit: contain;
 }
-/* Outside the lens, the photograph. Inside it, the print. */
-.hme__who .is-photo {
-  -webkit-mask: radial-gradient(circle var(--wr, 0px) at var(--wx, 50%) var(--wy, 50%), transparent 99.5%, #000 100%);
-  mask: radial-gradient(circle var(--wr, 0px) at var(--wx, 50%) var(--wy, 50%), transparent 99.5%, #000 100%);
+/*
+  Two copies of the same photograph. This one is drawn outside the sun, under it; the hole in it is half a pixel
+  wider than the sun, so none of it is ever under the sun's edge to be turned inside out.
+*/
+.hme__who img {
+  --cut: radial-gradient(circle calc(var(--wr, 0px) + 4px) at var(--wx, 50%) var(--wy, 50%), transparent calc(var(--wr, 0px) + 0.5px), #000 calc(var(--wr, 0px) + 1.5px));
+  -webkit-mask: var(--cut);
+  mask: var(--cut);
 }
-.hme__who .is-print {
-  -webkit-mask: radial-gradient(circle var(--wr, 0px) at var(--wx, 50%) var(--wy, 50%), #000 99.5%, transparent 100%);
-  mask: radial-gradient(circle var(--wr, 0px) at var(--wx, 50%) var(--wy, 50%), #000 99.5%, transparent 100%);
+/* And this one inside the sun, above it, reaching two pixels past the edge so the two copies overlap and no seam shows. */
+.hme__who--sun {
+  z-index: 9;
+}
+.hme__who--sun img {
+  --cut: radial-gradient(circle calc(var(--wr, 0px) + 4px) at var(--wx, 50%) var(--wy, 50%), #000 calc(var(--wr, 0px) + 2.5px), transparent calc(var(--wr, 0px) + 3.5px));
 }
 @keyframes hme-who {
   from { opacity: 0; translate: 0 14%; }
 }
 
-.hme__lens,
+.hme__flip,
+.hme__sun,
 .hme__ring {
+  --sr: var(--lr);
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(var(--lr) * 2);
-  height: calc(var(--lr) * 2);
+  width: calc(var(--sr) * 2);
+  height: calc(var(--sr) * 2);
   border-radius: 50%;
-  transform: translate3d(calc(var(--lx) - var(--lr)), calc(var(--ly) - var(--lr)), 0);
+  transform: translate3d(calc(var(--lx) - var(--sr)), calc(var(--ly) - var(--sr)), 0);
   pointer-events: none;
-  animation: hfade 1s var(--ease) 1.2s both;
 }
-.hme__lens {
-  z-index: 4;
+/*
+  Two discs in the accent make the sun. The first keeps the darker of itself and what is under it, so nothing
+  under the second is brighter than the accent. The second takes the difference: black becomes the accent
+  exactly, and the type, and anything already in the accent, becomes black.
+*/
+.hme__flip {
+  z-index: 7;
   background: var(--acc);
-  mix-blend-mode: multiply;
+  mix-blend-mode: darken;
 }
+.hme__sun {
+  z-index: 8;
+  background: var(--acc);
+  mix-blend-mode: difference;
+}
+/* A hairline around the sun, behind him. Blended the same way, it is black where it crosses the name. */
 .hme__ring {
-  z-index: 5;
-  border: 1px solid var(--acc);
+  --sr: calc(var(--lr) * 1.16);
+  z-index: 2;
+  border: 1px solid #fff;
+  opacity: 0.5;
+  mix-blend-mode: difference;
 }
 
 .hme__card {
   position: absolute;
-  z-index: 3;
+  z-index: 10;
   width: min(12.5vw, 22vh);
   padding: 6px 6px 0;
   border-radius: 6px;
@@ -239,7 +255,7 @@ html.is-static .hme-wrap {
 }
 .hme__tick {
   position: absolute;
-  z-index: 6;
+  z-index: 11;
   left: 0;
   right: 0;
   bottom: 0;

@@ -15,11 +15,15 @@ const letters = (word: string, from = 0) =>
 
 /*
   The first screen is about the person. His name fills it, he stands in front of half of it,
-  and a lens follows the pointer: inside the lens the photograph becomes a halftone print and everything white turns lime.
+  and a sun in the accent colour follows the pointer. The sun is on the wall behind him: inside it the black
+  turns to the accent and the type turns black, and he stays as he is, a photograph in front of it.
 
-  Scroll, and the lens opens until it has swallowed the screen, the two halves of the name leave in opposite
+  Scroll, and the sun opens until it has taken the whole screen, the two halves of the name leave in opposite
   directions, and the client work slides up over the top.
 */
+
+// The height of the bar at the top. While this screen is behind it the bar is drawn plain, and in ink once the sun covers it (see shell.css).
+const BAR = 84;
 export default function Me() {
   const wrap = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLElement>(null);
@@ -29,8 +33,10 @@ export default function Me() {
     const outer = wrap.current;
     if (!el || !outer) return;
     const who = el.querySelector<HTMLElement>(".hme__who");
+    const next = outer.nextElementSibling;
+    const html = document.documentElement;
     const still = reduced();
-    const s = { p: 0, x: 0.7, y: 0.4, tx: 0.7, ty: 0.4, seen: false, t0: performance.now() };
+    const s = { p: 0, x: 0.7, y: 0.4, tx: 0.7, ty: 0.4, seen: false, t0: performance.now(), up: 0, plain: false, ink: false };
     let raf = 0;
 
     const move = (e: PointerEvent) => {
@@ -44,8 +50,14 @@ export default function Me() {
     const frame = (t: number) => {
       raf = requestAnimationFrame(frame);
       const box = el.getBoundingClientRect();
+      const plain = (next ? next.getBoundingClientRect().top : box.bottom) > BAR / 2;
+      if (plain !== s.plain) html.classList.toggle("nav-plain", (s.plain = plain));
+      if (!plain && s.ink) html.classList.toggle("nav-ink", (s.ink = false));
       if (box.bottom <= 0) return;
-      // Until a pointer shows up, the lens wanders across his face on its own.
+      // The sun comes up once the page is on screen, after the name has landed.
+      if (!s.up && html.classList.contains("is-ready")) s.up = t;
+      const up = still ? 1 : s.up ? ease.outQuint(seg(t - s.up, 900, 2500)) : 0;
+      // Until a pointer shows up, the sun wanders behind his head on its own.
       if (!s.seen && !still) {
         const k = (t - s.t0) / 1000;
         s.tx = 0.7 + Math.cos(k * 0.6) * 0.13;
@@ -58,21 +70,25 @@ export default function Me() {
       const p = seg(s.p, 0, 0.5);
       const lx = s.x * w;
       const ly = s.y * h;
-      const lr = lerp(Math.min(w, h) * 0.16, Math.hypot(w, h) * 1.05, ease.inCubic(p));
+      const lr = lerp(Math.min(w, h) * 0.19 * up, Math.hypot(w, h) * 1.05, ease.inCubic(p));
       el.style.setProperty("--lx", `${lx.toFixed(1)}px`);
       el.style.setProperty("--ly", `${ly.toFixed(1)}px`);
       el.style.setProperty("--lr", `${lr.toFixed(1)}px`);
       el.style.setProperty("--mx", (s.x - 0.5).toFixed(4));
       el.style.setProperty("--my", (s.y - 0.5).toFixed(4));
       el.style.setProperty("--p", p.toFixed(4));
-      el.style.setProperty("--q", seg(s.p, 0.5, 1).toFixed(4));
-      // The same lens, in the portrait's own coordinates, for the swap from photograph to print.
+      // Once the sun reaches the bar's farthest corner the whole bar is on the accent, and is set in black.
+      const cx = box.left + lx;
+      const cy = box.top + ly;
+      const ink = plain && lr >= Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(Math.abs(cy), Math.abs(cy - BAR)));
+      if (ink !== s.ink) html.classList.toggle("nav-ink", (s.ink = ink));
+      // The same circle in the portrait's own coordinates: outside it one copy of him is drawn, inside it the other.
       if (who) {
         const r = who.getBoundingClientRect();
         const k = who.offsetWidth / (r.width || 1);
-        who.style.setProperty("--wx", `${((lx + box.left - r.left) * k).toFixed(1)}px`);
-        who.style.setProperty("--wy", `${((ly + box.top - r.top) * k).toFixed(1)}px`);
-        who.style.setProperty("--wr", `${(lr * k).toFixed(1)}px`);
+        el.style.setProperty("--wx", `${((lx + box.left - r.left) * k).toFixed(1)}px`);
+        el.style.setProperty("--wy", `${((ly + box.top - r.top) * k).toFixed(1)}px`);
+        el.style.setProperty("--wr", `${(lr * k).toFixed(1)}px`);
       }
     };
 
@@ -83,6 +99,7 @@ export default function Me() {
       cancelAnimationFrame(raf);
       trigger?.kill();
       window.removeEventListener("pointermove", move);
+      html.classList.remove("nav-plain", "nav-ink");
     };
   }, []);
 
@@ -110,14 +127,23 @@ export default function Me() {
           {letters("DESAI", 7)}
         </div>
 
+        <i className="hme__ring" aria-hidden="true" />
+
         <figure className="hme__who">
-          <img className="is-photo" src="/assets/me/portrait.webp" alt="Hitarth Desai, smiling, in black and white." width={900} height={900} fetchPriority="high" draggable={false} />
-          <img className="is-print" src="/assets/me/print.webp" alt="" width={1000} height={1000} draggable={false} />
+          <img src="/assets/me/portrait.webp" alt="Hitarth Desai, smiling, in black and white." width={900} height={900} fetchPriority="high" draggable={false} />
         </figure>
 
         <div className="hme__row hme__row--1 hme__row--ghost" aria-hidden="true">
           {letters("HITARTH")}
         </div>
+
+        {/* The sun is two discs, blended one over the other (home.css says how). */}
+        <i className="hme__flip" aria-hidden="true" />
+        <i className="hme__sun" aria-hidden="true" />
+        {/* Him again, drawn only inside the sun and above it, so the sun never touches the photograph. */}
+        <figure className="hme__who hme__who--sun" aria-hidden="true">
+          <img src="/assets/me/portrait.webp" alt="" width={900} height={900} draggable={false} />
+        </figure>
 
         <figure className="hme__card hme__card--a">
           <img src="/assets/me/chalk.jpg" alt="Hitarth chalking his hands in a gym." width={1200} height={800} fetchPriority="low" draggable={false} />
@@ -127,9 +153,6 @@ export default function Me() {
           <img src="/assets/me/soundcheck.jpg" alt="Hitarth laughing with an electric guitar at a soundcheck." width={1200} height={800} fetchPriority="low" draggable={false} />
           <figcaption className="mono">Guitar · metal in drop A</figcaption>
         </figure>
-
-        <i className="hme__lens" aria-hidden="true" />
-        <i className="hme__ring" aria-hidden="true" />
 
         <div className="hme__say">
           <p>

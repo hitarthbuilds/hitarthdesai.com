@@ -26,7 +26,7 @@
   color: #fff;
   mix-blend-mode: difference;
   pointer-events: none;
-  transition: opacity 1s var(--ease) 0.5s, transform 1.2s var(--ease) 0.5s;
+  transition: opacity 1s var(--ease) 0.5s, transform 1.2s var(--ease) 0.5s, color 0.35s linear;
 }
 html.motion:not(.is-ready) .nav {
   opacity: 0;
@@ -111,6 +111,26 @@ html:has(.pg--contact) .nav__cta:hover,
 html:has(.pg--contact) .nav__menu:hover {
   background: var(--acc);
   color: #000;
+}
+/*
+  The home page's first screen has a sun in the accent, and white under a difference blend comes out pale blue
+  on it. So while that screen is behind the bar the bar is plain white, which is what the blend gives on black
+  anyway; and once the sun has covered the whole bar it is set in black. The open menu keeps the blend.
+*/
+html.nav-plain:not(:has(.menu.is-open)) .nav {
+  mix-blend-mode: normal;
+}
+html.nav-ink:not(:has(.menu.is-open)) .nav {
+  color: #0a0a0a;
+}
+html.nav-ink:not(:has(.menu.is-open)) .nav__cta,
+html.nav-ink:not(:has(.menu.is-open)) .nav__menu {
+  border-color: currentColor;
+}
+html.nav-ink:not(:has(.menu.is-open)) .nav__cta:hover,
+html.nav-ink:not(:has(.menu.is-open)) .nav__menu:hover {
+  background: #0a0a0a;
+  color: var(--acc);
 }
 .nav__cta i {
   display: none;
