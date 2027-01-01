@@ -1,0 +1,454 @@
+/* ──────────────────────────────────────────────────────────────
+   One note. The same paper as the index: a headline, a standfirst,
+   a contents rail, and a column of text set to be read.
+   ────────────────────────────────────────────────────────────── */
+.post-head {
+  padding: 104px var(--gut) 0;
+}
+.post-head .np-mast__top a {
+  font-weight: 700;
+}
+.post-head .np-mast__top a:hover {
+  color: var(--acc);
+}
+.post-title {
+  max-width: 17em;
+  margin-top: clamp(26px, 5vh, 56px);
+  font: 700 clamp(38px, 6.4vw, 118px) / 0.92 var(--serif);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  animation: np-ink 1.2s var(--ease) 0.2s both;
+}
+html.motion:not(.is-ready) .post-title {
+  animation-play-state: paused;
+}
+.post-stand {
+  max-width: 34em;
+  margin-top: clamp(16px, 3vh, 30px);
+  font: italic 500 clamp(21px, 2.1vw, 34px) / 1.18 var(--serif);
+  text-wrap: pretty;
+}
+.post-cover {
+  margin: clamp(26px, 5vh, 56px) var(--gut) 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+}
+.post-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 78vh;
+  object-fit: cover;
+}
+.post-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 3fr) minmax(0, 9fr);
+  gap: clamp(24px, 4vw, 70px);
+  margin: clamp(30px, 6vh, 70px) var(--gut) 0;
+  padding-top: 18px;
+  border-top: 4px double var(--rule);
+}
+.post-toc {
+  position: sticky;
+  top: 104px;
+  align-self: start;
+  max-height: calc(100vh - 130px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.post-toc h2 {
+  margin-bottom: 12px;
+  color: var(--acc);
+}
+.post-toc ol,
+.post-toc-m ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.post-toc li,
+.post-toc-m li {
+  border-top: 1px solid var(--hair);
+}
+.post-toc li.sub a,
+.post-toc-m li.sub a {
+  padding-left: 16px;
+  color: var(--soft);
+}
+.post-toc a,
+.post-toc-m a {
+  display: block;
+  padding: 8px 0;
+  font-size: 16.5px;
+  line-height: 1.22;
+  transition: color 0.25s, padding 0.35s var(--ease);
+}
+.post-toc a:hover,
+.post-toc a[aria-current] {
+  padding-left: 10px;
+  color: var(--acc);
+}
+.post-toc li.sub a:hover,
+.post-toc li.sub a[aria-current] {
+  padding-left: 24px;
+}
+.post-toc-m {
+  display: none;
+  margin: 24px var(--gut) 0;
+  border-block: 1px solid var(--rule);
+}
+.post-toc-m summary {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.post-toc-m summary::-webkit-details-marker {
+  display: none;
+}
+.post-toc-m summary i {
+  font-style: normal;
+  color: var(--soft);
+}
+.post-text {
+  min-width: 0;
+}
+
+/* The text itself. */
+.prose {
+  max-width: 35em;
+  font-size: clamp(19px, 1.5vw, 23px);
+  line-height: 1.5;
+}
+.prose > * + * {
+  margin-top: 1.05em;
+}
+.prose > p:first-of-type::first-letter {
+  float: left;
+  margin: 0.05em 0.08em 0 0;
+  font: 700 4.2em/0.74 var(--serif);
+}
+.prose h2 {
+  margin-top: 1.5em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--rule);
+  font: 700 clamp(30px, 3.1vw, 52px) / 0.98 var(--serif);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  scroll-margin-top: 104px;
+}
+.prose h3 {
+  margin-top: 1.5em;
+  font: 700 1.24em/1.12 var(--serif);
+  letter-spacing: -0.02em;
+  scroll-margin-top: 104px;
+}
+.prose h2 + *,
+.prose h3 + * {
+  margin-top: 0.6em;
+}
+.pg--notes .prose a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+  text-decoration-color: var(--acc);
+}
+.pg--notes .prose a:hover {
+  color: var(--acc);
+}
+.prose strong {
+  font-weight: 700;
+}
+.prose ul,
+.prose ol {
+  padding-left: 1.2em;
+}
+.prose li + li {
+  margin-top: 0.35em;
+}
+.prose li::marker {
+  color: var(--acc);
+}
+.prose blockquote {
+  margin: 1.4em 0;
+  padding: 0.5em 0 0.5em 0.9em;
+  border-left: 4px solid var(--fg);
+  font: italic 500 1.34em/1.14 var(--serif);
+}
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  background: #fff;
+}
+.prose hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 4px double var(--rule);
+}
+.prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font: 500 0.72em/1.4 var(--sans);
+}
+.prose th,
+.prose td {
+  padding: 0.6em 1em 0.6em 0;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+  vertical-align: top;
+}
+.prose th {
+  border-bottom: 2px solid var(--fg);
+  font: 700 0.86em/1.3 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.prose :not(pre) > code {
+  padding: 0.1em 0.36em;
+  border: 1px solid var(--hair);
+  background: rgba(21, 19, 15, 0.06);
+  font: 500 0.78em var(--mono);
+}
+.prose .code-block {
+  max-width: none;
+  border: 1px solid var(--fg);
+  background: #15130f;
+  box-shadow: 6px 6px 0 var(--fg);
+}
+.prose .code-block::before {
+  content: attr(data-lang);
+  display: block;
+  padding: 7px 14px;
+  border-bottom: 1px solid rgba(239, 233, 220, 0.18);
+  color: rgba(239, 233, 220, 0.6);
+  font: 700 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.prose .code-block pre {
+  margin: 0;
+  padding: 1.05em 1.2em;
+  overflow-x: auto;
+  background: transparent !important;
+  font: 500 14.5px/1.62 var(--mono);
+}
+.prose .code-block pre.shiki:not([style]) {
+  color: #efe9dc;
+}
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 44em;
+  margin: clamp(30px, 5vh, 50px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.post-tags li {
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+}
+.post-by {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  max-width: 40em;
+  margin-top: clamp(30px, 5vh, 50px);
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  font-size: 17.5px;
+  line-height: 1.36;
+}
+.post-by img {
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.1);
+}
+.pg--notes .post-by a {
+  text-decoration: underline;
+  text-decoration-color: var(--acc);
+  text-underline-offset: 0.16em;
+}
+.pg--notes .post-by a:hover {
+  color: var(--acc);
+}
+
+/* The ask, between the note and the next ones. */
+.post-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 30px;
+  margin: clamp(50px, 9vh, 110px) var(--gut) 0;
+  padding: clamp(24px, 5vh, 50px) clamp(18px, 3vw, 50px);
+  background: #15130f;
+  color: #efe9dc;
+  transition: background 0.4s, color 0.4s;
+}
+.post-cta b {
+  font: 700 clamp(30px, 5.4vw, 96px) / 0.94 var(--serif);
+  letter-spacing: -0.04em;
+}
+.post-cta:hover,
+.post-cta:focus-visible {
+  background: var(--acc);
+  color: #fff;
+}
+
+.post-more {
+  padding: clamp(40px, 8vh, 90px) var(--gut) clamp(60px, 10vh, 120px);
+}
+.post-more > h2 {
+  padding-bottom: 12px;
+  border-bottom: 4px double var(--rule);
+  font: 700 clamp(40px, 7vw, 130px) / 0.86 var(--serif);
+  letter-spacing: -0.05em;
+}
+.post-more > ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.post-more > ol > li {
+  padding: 0 clamp(14px, 2vw, 34px);
+  border-left: 1px solid var(--rule);
+}
+.post-more > ol > li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.post-more > ol > li:last-child {
+  padding-right: 0;
+}
+.post-more figure {
+  overflow: hidden;
+  margin-bottom: 14px;
+  border: 1px solid var(--rule);
+}
+.post-more img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.15);
+  transition: filter 0.6s, transform 1.2s var(--ease);
+}
+.post-more a:hover img {
+  filter: none;
+  transform: scale(1.04);
+}
+.post-more h3 {
+  font: 700 clamp(22px, 2.1vw, 34px) / 1 var(--serif);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.post-more li p:last-child {
+  margin-top: 10px;
+  font-size: 16.5px;
+  line-height: 1.4;
+  color: var(--soft);
+}
+.post-seq {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: clamp(30px, 6vh, 60px);
+  border-block: 1px solid var(--rule);
+}
+.post-seq a {
+  display: grid;
+  gap: 8px;
+  padding: 18px 0;
+  transition: color 0.3s;
+}
+.post-seq a + a {
+  padding-left: clamp(14px, 2vw, 34px);
+  border-left: 1px solid var(--rule);
+  text-align: right;
+}
+.post-seq a:first-child {
+  padding-right: clamp(14px, 2vw, 34px);
+}
+.post-seq b {
+  font: 700 clamp(19px, 1.8vw, 28px) / 1.04 var(--serif);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.post-seq a:hover {
+  color: var(--acc);
+}
+
+@media (max-width: 900px) {
+  .post-head {
+    padding-top: 84px;
+  }
+  .post-head .np-mast__top span:last-child {
+    display: none;
+  }
+  .post-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .post-toc {
+    display: none;
+  }
+  .post-toc-m {
+    display: block;
+  }
+  .prose .code-block {
+    margin-inline: calc(var(--gut) * -1);
+    border-inline: 0;
+    box-shadow: none;
+  }
+  .prose .code-block pre {
+    font-size: 13px;
+  }
+  .post-more > ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .post-more > ol > li {
+    padding: 24px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .post-more > ol > li:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .post-seq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .post-seq a + a {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+    text-align: left;
+  }
+}
+
+/* A note is read for minutes, so the bar gets a strip of paper behind it and the text never runs under the links. */
+.pg--post::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  height: 84px;
+  border-bottom: 1px solid var(--hair);
+  background: #efe9dc;
+}
+@media (max-width: 900px) {
+  .pg--post::before {
+    height: 64px;
+  }
+}

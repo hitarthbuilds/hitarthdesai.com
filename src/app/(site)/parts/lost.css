@@ -1,0 +1,59 @@
+/* The 404. Black, one word, and the way back to every page. */
+.pg--lost {
+  background: #0a0a0a;
+  color: #f5f5f0;
+}
+.lost {
+  padding: clamp(120px, 20vh, 200px) var(--gut) clamp(30px, 6vh, 60px);
+}
+.lost > .mono {
+  color: var(--acc);
+}
+.lost__title {
+  margin-top: 10px;
+  font: 800 min(15.5vw, 40vh) / 0.8 var(--disp);
+  letter-spacing: -0.09em;
+}
+.lost__title i {
+  font-style: normal;
+  color: var(--acc);
+}
+.lost__text {
+  max-width: 32em;
+  margin-top: clamp(16px, 3vh, 30px);
+  font-size: clamp(17px, 1.4vw, 22px);
+  line-height: 1.36;
+}
+.lost__pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.lost__pages a {
+  display: grid;
+  gap: 6px;
+  align-content: end;
+  min-height: clamp(110px, 18vh, 180px);
+  padding: 14px;
+  text-decoration: none;
+  transition: padding 0.45s var(--ease);
+}
+.lost__pages a:hover,
+.lost__pages a:focus-visible {
+  padding-bottom: 26px;
+}
+.lost__pages b {
+  font: 800 clamp(22px, 2.4vw, 38px) / 1 var(--disp);
+  letter-spacing: -0.07em;
+}
+.lost__work {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: clamp(24px, 5vh, 50px) var(--gut);
+}
+.lost__work span {
+  color: var(--acc);
+}
+.lost__work a:hover {
+  color: var(--acc);
+}

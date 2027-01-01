@@ -1,0 +1,271 @@
+/* ──────────────────────────────────────────────────────────────
+   Pricing. A banknote: deep green, cream paper, engraved rings, serif numerals.
+   ────────────────────────────────────────────────────────────── */
+.pg--price {
+  --green: #0f3d2e;
+  --cream: #f6f1e3;
+  --gold: #e9c46a;
+  --fg: #f6f1e3;
+  --bg: #0f3d2e;
+  --bone: #f6f1e3;
+  --dim: rgba(246, 241, 227, 0.68);
+  --line: rgba(246, 241, 227, 0.22);
+  --soft: var(--dim);
+  --rule: var(--line);
+  --acc: #e9c46a;
+  --black: #082a1f;
+  --serif: var(--f-fossae), "Times New Roman", serif;
+  --disp: var(--f-fossae), "Times New Roman", serif;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--green);
+  color: var(--cream);
+}
+.pg--price ::selection {
+  background: var(--gold);
+  color: #082a1f;
+}
+/* the engraving: two rosettes of fine rings, and the serial numbers */
+.pg--price::before,
+.pg--price::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 110vh;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 7px, rgba(246, 241, 227, 0.1) 7px 8px);
+  -webkit-mask: radial-gradient(closest-side, #000 40%, transparent);
+  mask: radial-gradient(closest-side, #000 40%, transparent);
+  pointer-events: none;
+  animation: pr-turn 90s linear infinite;
+}
+.pg--price::before {
+  right: -30vh;
+  top: -22vh;
+}
+.pg--price::after {
+  left: -46vh;
+  top: 84vh;
+  background: repeating-conic-gradient(rgba(246, 241, 227, 0.1) 0 1deg, transparent 1deg 4deg);
+}
+@keyframes pr-turn {
+  to { rotate: 360deg; }
+}
+.pr-note {
+  position: absolute;
+  left: var(--gut);
+  right: var(--gut);
+  top: 98px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--gold);
+}
+.pr-note i {
+  flex: 1;
+  height: 5px;
+  border-block: 1px solid currentColor;
+  opacity: 0.6;
+}
+.pricing .sec-head {
+  padding-top: clamp(150px, 24vh, 240px);
+}
+.pricing .display {
+  max-width: 11em;
+  font-weight: 400;
+  font-size: clamp(50px, 10.5vw, 200px);
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+}
+.pricing .display .em,
+.pricing .display em {
+  font-style: italic;
+  color: var(--gold);
+}
+
+/* the plans: three tickets of cream paper */
+.plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: clamp(40px, 8vh, 90px) var(--gut) 0;
+}
+.plan {
+  --fg: #0f3d2e;
+  --bg: #f6f1e3;
+  --soft: rgba(15, 61, 46, 0.7);
+  --rule: rgba(15, 61, 46, 0.3);
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto auto;
+  gap: 14px;
+  align-content: start;
+  padding: 18px 22px 24px;
+  background: #f6f1e3;
+  color: #0f3d2e;
+  /* the notches punched out of each side of the ticket */
+  -webkit-mask: radial-gradient(circle 13px at 0 118px, transparent 12.5px, #000 13px) left / 51% 100% no-repeat, radial-gradient(circle 13px at 100% 118px, transparent 12.5px, #000 13px) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 13px at 0 118px, transparent 12.5px, #000 13px) left / 51% 100% no-repeat, radial-gradient(circle 13px at 100% 118px, transparent 12.5px, #000 13px) right / 51% 100% no-repeat;
+  transition: rotate 0.7s var(--ease), translate 0.7s var(--ease);
+}
+.plan:hover {
+  rotate: -1.2deg;
+  translate: 0 -8px;
+}
+.plan:nth-child(2):hover {
+  rotate: 1.2deg;
+}
+.plan__tag {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 12px;
+}
+.plan h2 {
+  padding-bottom: 26px;
+  border-bottom: 2px dashed rgba(15, 61, 46, 0.4);
+  font: 400 clamp(30px, 3.2vw, 52px) / 1 var(--serif);
+  letter-spacing: -0.02em;
+}
+.plan__price {
+  font: 400 clamp(76px, 9.6vw, 180px) / 0.84 var(--serif);
+  letter-spacing: -0.05em;
+}
+.plan__price small {
+  font-size: 0.24em;
+  letter-spacing: 0;
+}
+.plan__price em {
+  font-style: italic;
+}
+.plan__line {
+  max-width: 32ch;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.plan ul {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid rgba(15, 61, 46, 0.3);
+  list-style: none;
+  font-size: 14.5px;
+}
+.plan li::before {
+  content: "✓";
+  margin-right: 10px;
+  font-weight: 700;
+}
+.plan .btn {
+  justify-self: start;
+  margin-top: 6px;
+}
+.plan .btn--solid::before {
+  background: var(--gold);
+}
+.plan .btn--solid:hover {
+  color: #082a1f;
+  border-color: var(--gold);
+}
+.plan--quoted {
+  --fg: #f6f1e3;
+  --bg: #082a1f;
+  --soft: rgba(246, 241, 227, 0.7);
+  background: #082a1f;
+  color: #f6f1e3;
+}
+.plan--quoted h2 {
+  border-bottom-color: rgba(246, 241, 227, 0.4);
+}
+.plan--quoted .plan__price {
+  color: var(--gold);
+}
+
+/* the till */
+.pg--price .quote {
+  --bg: #082a1f;
+  border-radius: 6px;
+  background: #082a1f;
+  box-shadow: 0 0 0 1px rgba(246, 241, 227, 0.16);
+}
+.pg--price .receipt {
+  background: #0b3326;
+}
+.pg--price .receipt__actions {
+  margin-top: 16px;
+}
+.pg--price .receipt__actions .btn:not(.btn--solid) {
+  color: var(--cream);
+  border-color: rgba(246, 241, 227, 0.5);
+}
+.pg--price .quote__head h2 {
+  font-weight: 400;
+}
+.pg--price .quote__head h2 em {
+  font-style: italic;
+}
+
+.process {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: clamp(60px, 11vh, 130px) var(--gut) 0;
+  padding: 0 0 clamp(70px, 12vh, 140px);
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.process li {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 18px 20px 0 0;
+}
+.process li + li {
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+}
+.process span {
+  color: var(--gold);
+}
+.process h3 {
+  font: 400 clamp(34px, 3.8vw, 64px) / 0.9 var(--serif);
+  letter-spacing: -0.03em;
+}
+.process p {
+  max-width: 30ch;
+  font-size: 15px;
+  color: var(--dim);
+}
+
+@media (max-width: 900px) {
+  .plans,
+  .process {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .process li + li {
+    margin-top: 24px;
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .pg--price .quote {
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline: 10px;
+  }
+}
+
+/* The short way out of a ticket: straight to the form. */
+.plan__go {
+  justify-self: start;
+  padding: 4px 0;
+  border-bottom: 1px solid currentColor;
+  font-weight: 700;
+  text-decoration: none;
+  opacity: 0.8;
+  transition: opacity 0.2s, padding 0.35s var(--ease);
+}
+.plan__go:hover {
+  padding-left: 6px;
+  opacity: 1;
+}

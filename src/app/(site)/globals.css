@@ -1,0 +1,480 @@
+/* ──────────────────────────────────────────────────────────────
+   Hitarth Desai
+   What every page shares: tokens, type helpers, buttons, the loader and the cursor.
+   Each page then has its own stylesheet and its own design. Nine of them belong to clients.
+   ────────────────────────────────────────────────────────────── */
+:root {
+  --black: #0a0a0a;
+  --bone: #f5f5f0;
+  --dim: rgba(245, 245, 240, 0.62);
+  --line: rgba(245, 245, 240, 0.16);
+  --paper: #ece7dc;
+  --ink: #0d0c0b;
+  --ink-dim: rgba(13, 12, 11, 0.64);
+  --ink-line: rgba(13, 12, 11, 0.16);
+  --acc: #d2ff3a;
+  --good: #3ddc84;
+  --warn: #ffb020;
+
+  --disp: var(--f-disp), "Arial Black", sans-serif;
+  --serif: var(--f-serif), "Cormorant Garamond", "Times New Roman", serif;
+  --sans: var(--f-sans), "Helvetica Neue", Arial, sans-serif;
+  --mono: var(--f-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --gut: clamp(18px, 3.4vw, 60px);
+  --ease: cubic-bezier(0.19, 1, 0.22, 1);
+
+  /* Contextual colours. Each section that changes ground (a client world, the paper sections) redefines these four. */
+  --fg: var(--bone);
+  --bg: var(--black);
+  --soft: var(--dim);
+  --rule: var(--line);
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--black);
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background: var(--black);
+  color: var(--bone);
+  font: 400 17px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+/* Film grain over everything. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+a {
+  color: inherit;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ol,
+ul,
+dl,
+dd,
+figure,
+blockquote {
+  margin: 0;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+em {
+  font-style: italic;
+}
+::selection {
+  background: var(--acc);
+  color: var(--black);
+}
+/* Display type is a picture of a word. A stray double-click should not paint a selection box across it. */
+.c-hero__title,
+.c-hero__initial,
+.hme__row,
+.hring__name,
+.hring__initials,
+.stripe__name,
+.ab-title,
+.ct-title,
+.sy-title,
+.np-mast__title,
+.door__label {
+  -webkit-user-select: none;
+  user-select: none;
+}
+:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ───────── the seven voices ───────── */
+.w--shott { --w-font: var(--f-shott), sans-serif; --w-weight: 800; --w-track: -0.045em; --w-hi: #fdcc0d; --fit: 24; }
+.w--grassroot { --w-font: var(--f-grassroot), sans-serif; --w-weight: 200; --w-stretch: 125%; --w-case: uppercase; --w-track: 0.01em; --w-hi: #1d1914; --fit: 12.4; }
+.w--fossae { --w-font: var(--f-fossae), serif; --w-weight: 400; --w-track: -0.02em; --w-hi: #c8a07a; --fit: 25; }
+.w--pooja { --w-font: var(--f-pooja), sans-serif; --w-weight: 800; --w-case: uppercase; --w-track: -0.02em; --w-hi: #ffb8ca; --fit: 15.2; }
+.w--barenature { --w-font: var(--f-barenature), serif; --w-weight: 400; --w-style: italic; --w-track: -0.04em; --w-hi: #c48a17; --fit: 16.4; }
+.w--arytrains { --w-font: var(--f-arytrains), sans-serif; --w-weight: 900; --w-stretch: 125%; --w-case: uppercase; --w-track: -0.02em; --w-hi: #dcdce0; --fit: 11.2; }
+.w--shahbv { --w-font: var(--f-shahbv), sans-serif; --w-weight: 500; --w-track: -0.05em; --w-hi: #2443e6; --fit: 21; }
+.w--narrator { --w-font: var(--serif); --w-weight: 300; --w-style: italic; }
+
+.wf {
+  font-family: var(--w-font);
+  font-weight: var(--w-weight, 400);
+  font-style: var(--w-style, normal);
+  font-stretch: var(--w-stretch, 100%);
+}
+
+/* ───────── buttons ───────── */
+.btn {
+  --b-fg: var(--fg);
+  --b-bg: var(--bg);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9em;
+  padding: 15px 20px;
+  border: 1px solid var(--b-fg);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--b-fg);
+  font: 500 11.5px/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.45s var(--ease), border-color 0.45s var(--ease);
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--b-fg);
+  transform: translateY(103%);
+  transition: transform 0.55s var(--ease);
+}
+.btn:hover,
+.btn:focus-visible {
+  color: var(--b-bg);
+}
+.btn:hover::before,
+.btn:focus-visible::before {
+  transform: none;
+}
+.btn--solid {
+  background: var(--b-fg);
+  color: var(--b-bg);
+}
+.btn--solid::before {
+  background: var(--acc);
+}
+.btn--solid:hover,
+.btn--solid:focus-visible {
+  color: var(--black);
+  border-color: var(--acc);
+}
+.btn--xl {
+  padding: 21px 28px;
+  font-size: 12.5px;
+}
+.arr {
+  display: inline-block;
+  transition: transform 0.45s var(--ease);
+}
+.btn:hover .arr,
+a:hover > .arr {
+  transform: translate(3px, -3px);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips span {
+  padding: 5px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+
+.cur {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 3px;
+}
+.cur button {
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  padding: 8px 14px;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--soft);
+  transition: background 0.3s, color 0.3s;
+}
+.cur button.is-on {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* ───────── section heads ───────── */
+.sec-head {
+  padding: clamp(90px, 16vh, 200px) var(--gut) 0;
+}
+.eyebrow {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin-bottom: clamp(20px, 3.4vh, 40px);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--soft);
+}
+.eyebrow b {
+  margin-right: 10px;
+  font-weight: 500;
+  color: var(--fg);
+}
+.display {
+  max-width: 14em;
+  font: 700 clamp(34px, 6.2vw, 118px) / 0.98 var(--disp);
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.display .em,
+.display em {
+  font-style: normal;
+  color: var(--acc);
+}
+.big {
+  font: 300 clamp(26px, 3vw, 50px) / 1.08 var(--serif);
+  letter-spacing: -0.02em;
+}
+
+/* ───────── motion primitives ───────── */
+.split .w {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0.1em 0.07em 0.16em;
+  margin: -0.1em -0.07em -0.16em;
+}
+.split .wi {
+  display: inline-block;
+  transition: transform 1.15s var(--ease);
+  transition-delay: calc(var(--i) * 30ms);
+}
+.split .em {
+  font-style: italic;
+}
+html.motion .split:not(.in) .wi {
+  transform: translateY(120%);
+}
+html.motion [data-reveal]:not(.split) {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 1s var(--ease), transform 1.2s var(--ease);
+}
+html.motion [data-reveal].in:not(.split) {
+  opacity: 1;
+  transform: none;
+}
+
+/* Each word's light depends on how far the paragraph has travelled. --p comes from the scroll, --i is the word. */
+.scrub .sw {
+  opacity: calc(0.14 + 0.86 * clamp(0, (var(--p, 1) * (var(--n) + 5) - var(--i)) / 5, 1));
+}
+.scrub .em {
+  font-style: italic;
+}
+
+@keyframes cue {
+  0% { transform: scaleY(0); transform-origin: top; }
+  45% { transform: scaleY(1); transform-origin: top; }
+  55% { transform: scaleY(1); transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+
+/* ───────── loader ───────── */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  color: var(--bone);
+}
+.loader__cols {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.loader__col {
+  flex: 1;
+  margin-right: -1px;
+  background: var(--black);
+}
+.loader__name {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  display: flex;
+  align-items: baseline;
+  transform: translate(-50%, -50%);
+  font-size: clamp(48px, 9vw, 150px);
+  line-height: 1;
+}
+.loader__l {
+  width: 0.86em;
+  text-align: center;
+  color: rgba(236, 231, 220, 0.28);
+  transition: color 0.35s;
+}
+.loader__l.is-set {
+  color: var(--bone);
+}
+.loader__l[data-f="shott"] { font-family: var(--f-shott), sans-serif; font-weight: 800; }
+.loader__l[data-f="grassroot"] { font-family: var(--f-grassroot), sans-serif; font-weight: 200; font-stretch: 125%; }
+.loader__l[data-f="fossae"] { font-family: var(--f-fossae), serif; font-weight: 400; }
+.loader__l[data-f="pooja"] { font-family: var(--f-pooja), sans-serif; font-weight: 800; }
+.loader__l[data-f="barenature"] { font-family: var(--f-barenature), serif; font-weight: 400; font-style: italic; }
+.loader__l[data-f="arytrains"] { font-family: var(--f-arytrains), sans-serif; font-weight: 900; font-stretch: 125%; }
+.loader__l[data-f="shahbv"] { font-family: var(--f-shahbv), sans-serif; font-weight: 500; }
+.loader__label {
+  position: absolute;
+  left: var(--gut);
+  bottom: var(--gut);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  color: var(--dim);
+}
+.loader__label span:first-child {
+  color: var(--bone);
+}
+.loader__count {
+  position: absolute;
+  right: var(--gut);
+  bottom: var(--gut);
+  font: 800 clamp(64px, 11vw, 190px) / 0.8 var(--disp);
+  letter-spacing: -0.06em;
+  color: var(--acc);
+}
+html.is-static .loader,
+html.seen .loader {
+  display: none;
+}
+/* A later arrival starts covered, until the page's own curtain is in place. */
+html.seen.motion:not(.is-ready) .tx {
+  visibility: visible;
+  background: var(--black);
+}
+
+/* ───────── cursor ───────── */
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+/* While a curtain is moving the label of whatever was clicked would sit on top of it. */
+html.is-traveling .cursor {
+  opacity: 0 !important;
+}
+.cursor.is-on {
+  opacity: 1;
+}
+.cursor__dot {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bone);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  transform: translate(16px, 18px);
+  transition: transform 0.4s var(--ease), background 0.3s;
+}
+.cursor.is-link .cursor__dot {
+  transform: translate(16px, 18px) scale(1.8);
+  background: var(--acc);
+}
+.cursor.is-label .cursor__dot {
+  transform: translate(16px, 18px) scale(0);
+}
+.cursor__label {
+  position: absolute;
+  left: 14px;
+  top: 16px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--acc);
+  color: var(--black);
+  white-space: nowrap;
+  transform: scale(0);
+  transform-origin: 0 0;
+  transition: transform 0.4s var(--ease);
+}
+.cursor.is-label .cursor__label {
+  transform: scale(1);
+}
+
+
+/* A way past the bar for anyone on a keyboard. Off screen until it has focus. */
+.skip {
+  position: fixed;
+  left: 12px;
+  top: -80px;
+  z-index: 400;
+  padding: 12px 16px;
+  background: var(--acc, #d2ff3a);
+  color: #0a0a0a;
+  font: 700 12px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: top 0.2s;
+}
+.skip:focus-visible {
+  top: 12px;
+}

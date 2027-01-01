@@ -65,7 +65,7 @@ export type LeadFacts = {
 const KIND: [string, RegExp][] = [
   ["a website job", /\b(website|landing|front[- ]?end|wordpress|webflow|shopify|storefront|marketing site)/i],
   ["a product build", /\b(saas|mvp|full[- ]?stack|web app|dashboard|portal|platform|founding)/i],
-  ["an AI job", /(\bAI\b|\bML\b|\bLLM|machine learning|\bagent|\bRAG\b|\bNLP\b)/],
+  ["an AI job", /(\bAI\b|\bML\b|\bLLM|[Mm]achine [Ll]earning|\bagent|\bRAG\b|\bNLP\b)/],
   ["a mobile app", /\b(ios|android|mobile|react native|flutter)/i],
 ];
 /** The kind of job a post describes, in the reply model's words; null when it is none of them. */
@@ -151,10 +151,11 @@ export function fitReplies(rows: Outcome[], start: Rate = START.reply): ReplyMod
 /** The chance that this lead answers, 0 to 1. */
 export const replyChance = (model: ReplyModel, x: number[]) => sigmoid(model.bias + x.reduce((sum, v, j) => sum + v * (model.weights[j] ?? 0), 0));
 
-/** The signals that most raise (or lower) this lead's chance, in words. Empty until the model has learned any. */
+/** The signals this lead has that most raise its chance, in words. Empty until the model has learned any. */
 export function replyReasons(model: ReplyModel, x: number[], limit = 2) {
   return x
-    .map((v, j) => ({ name: SIGNALS[j], pull: v * (model.weights[j] ?? 0) }))
+    // Only what the lead has: a fit score under 70 is a negative number here, and is not "a high fit score" whatever its weight.
+    .map((v, j) => ({ name: SIGNALS[j], pull: Math.max(0, v) * (model.weights[j] ?? 0) }))
     .filter((s) => s.pull > 0.08)
     .sort((a, b) => b.pull - a.pull)
     .slice(0, limit)
@@ -164,7 +165,8 @@ export function replyReasons(model: ReplyModel, x: number[], limit = 2) {
 /** What the model has learned to count for or against a reply, strongest first. `odds` is how many times likelier (above 1) or less likely (below 1). */
 export const learnedSignals = (model: ReplyModel) =>
   SIGNALS.map((name, j) => ({ name, odds: Math.exp(model.weights[j] ?? 0) }))
-    // Smaller leanings than this come and go with a handful of replies, so they aren't shown as something learned.
+    // Smaller leanings than this aren't worth a line. Larger ones still turn up by chance (with no pattern at all,
+    // most histories show one or two), so the Model view calls them learned only once the backtest passes.
     .filter((s) => Math.abs(Math.log(s.odds)) >= 0.3)
     .sort((a, b) => Math.abs(Math.log(b.odds)) - Math.abs(Math.log(a.odds)));
 
@@ -176,10 +178,10 @@ export type Backtest = {
   /** Companies it was tested on, and how many of them answered. */
   tested: number;
   replies: number;
-  /** The third it rated most likely to answer, against the other two thirds. */
+  /** The third of each block it rated most likely to answer, taken together, against the other two thirds. */
   top: { n: number; replies: number };
   rest: { n: number; replies: number };
-  /** The chance, 0 to 1, that the top third would hold that many of the replies if the ratings meant nothing. */
+  /** The chance, 0 to 1, that those top thirds would hold that many of the replies if the ratings meant nothing. */
   luck: number;
   /** Lowest, middle and highest rated thirds: the chance it gave on average, and how many answered. */
   bands: { n: number; replies: number; said: number }[];
@@ -190,44 +192,54 @@ export const ENOUGH = { companies: 60, replies: 8 } as const;
 /**
  * Replays history to see whether the ratings would have been right. The companies are put in the
  * order they were emailed and cut into blocks; each block is rated by a model that has only seen
- * the blocks before it, the way the panel rated them at the time, and the ratings are then compared
- * with who really answered. Returns null until there is enough to judge.
+ * the blocks before it, and the ratings are then compared with who really answered. A block's
+ * ratings are only ranked against each other: the next block's come from a model that has seen
+ * more, so ranking every block together credits the model whenever the reply rate itself rose or
+ * fell over the months, whoever it picked. Returns null until there is enough to judge.
  */
 export function backtest(rows: Dated[], blocks = 5): Backtest | null {
   if (rows.length < ENOUGH.companies || rows.filter((r) => r.y === 1).length < ENOUGH.replies) return null;
   const sorted = [...rows].sort((a, b) => a.at - b.at);
   const size = Math.ceil(sorted.length / blocks);
-  const scored: { p: number; y: 0 | 1 }[] = [];
+  type Rated = { p: number; y: 0 | 1 };
+  const count = (list: Rated[]) => ({ n: list.length, replies: list.filter((s) => s.y === 1).length });
+  // Lowest, middle and highest rated, each block cut into its own thirds.
+  const thirds: Rated[][] = [[], [], []];
+  // The chance of each number of replies landing in the top thirds by luck: block by block, added up.
+  let byLuck = [1];
   for (let b = 1; b < blocks; b++) {
     const model = fitReplies(sorted.slice(0, b * size));
-    for (const r of sorted.slice(b * size, (b + 1) * size)) scored.push({ p: replyChance(model, r.x), y: r.y });
+    const block = sorted
+      .slice(b * size, (b + 1) * size)
+      .map((r, i) => ({ p: replyChance(model, r.x), y: r.y, i }))
+      .sort((one, other) => other.p - one.p || one.i - other.i);
+    const cut = Math.ceil(block.length / 3);
+    thirds[2].push(...block.slice(0, cut));
+    thirds[1].push(...block.slice(cut, 2 * cut));
+    thirds[0].push(...block.slice(2 * cut));
+    const here = draws(block.length, count(block).replies, cut);
+    const sum = new Array<number>(byLuck.length + here.length - 1).fill(0);
+    byLuck.forEach((chance, i) => here.forEach((more, j) => (sum[i + j] += chance * more)));
+    byLuck = sum;
   }
-  const ranked = scored.map((s, i) => ({ ...s, i })).sort((a, b) => b.p - a.p || a.i - b.i);
-  const count = (list: { p: number; y: 0 | 1 }[]) => ({ n: list.length, replies: list.filter((s) => s.y === 1).length });
-  const cut = Math.ceil(ranked.length / 3);
-  const top = count(ranked.slice(0, cut));
-  const rest = count(ranked.slice(cut));
-  const replies = top.replies + rest.replies;
-  const bands = [ranked.slice(2 * cut), ranked.slice(cut, 2 * cut), ranked.slice(0, cut)].map((band) => ({
-    ...count(band),
-    said: band.length ? band.reduce((sum, s) => sum + s.p, 0) / band.length : 0,
-  }));
-  return { tested: ranked.length, replies, top, rest, luck: atLeast(top.replies, ranked.length, replies, top.n), bands };
+  const top = count(thirds[2]);
+  const rest = count([...thirds[0], ...thirds[1]]);
+  const luck = Math.min(1, byLuck.slice(top.replies).reduce((sum, chance) => sum + chance, 0));
+  const bands = thirds.map((band) => ({ ...count(band), said: band.length ? band.reduce((sum, s) => sum + s.p, 0) / band.length : 0 }));
+  return { tested: top.n + rest.n, replies: top.replies + rest.replies, top, rest, luck, bands };
 }
 
-/** "working" once the top-rated third holds more of the replies than luck would explain; "not-yet" when it doesn't; "early" before there is enough to test. */
+/** "working" once the top-rated thirds hold more of the replies than luck would explain; "not-yet" when they don't; "early" before there is enough to test. */
 export type Verdict = "early" | "working" | "not-yet";
 export const verdict = (test: Backtest | null): Verdict =>
   !test ? "early" : test.luck < 0.1 && test.top.replies * test.rest.n > test.rest.replies * test.top.n ? "working" : "not-yet";
 
-/** The chance of drawing at least `k` of the `K` marked items when `n` are drawn from `N` (the hypergeometric tail). */
-function atLeast(k: number, N: number, K: number, n: number) {
+/** The chance of each count, from 0 up, of the `K` marked items turning up when `n` are drawn from `N` (the hypergeometric distribution). */
+function draws(N: number, K: number, n: number) {
   const logFact = [0];
   for (let i = 1; i <= N; i++) logFact.push(logFact[i - 1] + Math.log(i));
   const choose = (a: number, b: number) => (b < 0 || b > a ? -Infinity : logFact[a] - logFact[b] - logFact[a - b]);
-  let total = 0;
-  for (let i = k; i <= Math.min(K, n); i++) total += Math.exp(choose(K, i) + choose(N - K, n - i) - choose(N, n));
-  return Math.min(1, total);
+  return Array.from({ length: Math.min(K, n) + 1 }, (_, i) => Math.exp(choose(K, i) + choose(N - K, n - i) - choose(N, n)));
 }
 
 /** Solves a·x = b for a small symmetric positive-definite matrix (Gaussian elimination with pivoting). */

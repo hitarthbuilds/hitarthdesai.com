@@ -1,0 +1,264 @@
+/* ──────────────────────────────────────────────────────────────
+   Systems. A terminal: phosphor green on near-black, one typeface, scanlines.
+   ────────────────────────────────────────────────────────────── */
+.pg--sys {
+  --g: #7dffa0;
+  --fg: #7dffa0;
+  --bg: #030504;
+  --bone: #d9ffe3;
+  --dim: rgba(125, 255, 160, 0.62);
+  --line: rgba(125, 255, 160, 0.22);
+  --soft: var(--dim);
+  --rule: var(--line);
+  --acc: #7dffa0;
+  --serif: var(--mono);
+  --disp: var(--mono);
+  --sans: var(--mono);
+  isolation: isolate;
+  background: radial-gradient(120% 80% at 50% 0%, #07140c 0%, #030504 60%);
+  color: var(--g);
+  font-family: var(--mono);
+  font-size: 15px;
+}
+/* scanlines */
+.pg--sys::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: repeating-linear-gradient(transparent 0 2px, rgba(0, 0, 0, 0.28) 2px 3px);
+  pointer-events: none;
+}
+.pg--sys ::selection {
+  background: var(--g);
+  color: #030504;
+}
+.sy-hero {
+  display: grid;
+  align-content: end;
+  gap: clamp(20px, 4vh, 44px);
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 120px var(--gut) clamp(40px, 8vh, 80px);
+}
+.sy-boot {
+  display: grid;
+  gap: 3px;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+.sy-boot span {
+  animation: sy-line 0.01s steps(1) both;
+  animation-delay: calc(0.5s + var(--i) * 0.22s);
+}
+.sy-boot i {
+  font-style: normal;
+  opacity: 0.6;
+}
+.sy-boot span:last-child {
+  color: var(--g);
+}
+html.motion:not(.is-ready) .sy-hero * {
+  animation-play-state: paused !important;
+}
+@keyframes sy-line {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+.sy-title {
+  max-width: 15em;
+  font: 700 clamp(40px, 8.6vw, 164px) / 0.9 var(--mono);
+  letter-spacing: -0.085em;
+  text-shadow: 0 0 22px rgba(125, 255, 160, 0.45);
+  text-wrap: balance;
+}
+.sy-prompt {
+  opacity: 0.45;
+}
+.sy-caret {
+  display: inline-block;
+  width: 0.52em;
+  height: 0.86em;
+  margin-left: 0.08em;
+  background: var(--g);
+  vertical-align: -0.06em;
+  box-shadow: 0 0 22px rgba(125, 255, 160, 0.6);
+  animation: sy-blink 1.05s steps(1) infinite;
+}
+@keyframes sy-blink {
+  50% { opacity: 0; }
+}
+.sy-lede {
+  max-width: 46ch;
+  font-size: clamp(16px, 1.5vw, 22px);
+  line-height: 1.5;
+  color: var(--bone);
+}
+.sy-cmd {
+  margin-bottom: 18px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.sy-cmd span {
+  opacity: 0.6;
+}
+.sy-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block: 1px dashed var(--line);
+}
+.sy-cols article {
+  padding: clamp(36px, 7vh, 80px) var(--gut);
+}
+.sy-cols article + article {
+  border-left: 1px dashed var(--line);
+}
+.sy-cols h2 {
+  margin-bottom: 18px;
+  font: 700 clamp(28px, 3.6vw, 60px) / 1 var(--mono);
+  letter-spacing: -0.07em;
+}
+.sy-cols h2::before {
+  content: "# ";
+  opacity: 0.45;
+}
+.sy-cols p:last-child {
+  max-width: 50ch;
+  line-height: 1.6;
+  color: var(--bone);
+}
+.sy-demo {
+  padding: clamp(60px, 11vh, 130px) 0 0;
+}
+.sy-demo > .sy-cmd,
+.sy-ls > .sy-cmd,
+.sy-total {
+  margin-inline: var(--gut);
+}
+.pg--sys .demo__title {
+  font-weight: 700;
+  letter-spacing: -0.07em;
+}
+.pg--sys .demo__window {
+  border-radius: 0;
+}
+.sy-ls {
+  padding: clamp(60px, 11vh, 130px) 0 clamp(50px, 9vh, 100px);
+}
+.sy-total {
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.sy-ls ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px dashed var(--line);
+}
+.sy-row {
+  display: grid;
+  grid-template-columns: 110px 34px minmax(0, 3fr) minmax(0, 5fr) minmax(0, 3fr) auto;
+  align-items: baseline;
+  gap: 8px 22px;
+  padding: 20px var(--gut);
+  border-bottom: 1px dashed var(--line);
+  color: var(--g);
+  text-decoration: none;
+  transition: background 0.15s steps(2), color 0.15s steps(2);
+}
+.sy-row:hover,
+.sy-row:focus-visible {
+  background: var(--g);
+  color: #030504;
+}
+.sy-row__perm,
+.sy-row__no,
+.sy-row__tools {
+  font-size: 12px;
+  opacity: 0.62;
+}
+.sy-row__name {
+  font: 700 clamp(20px, 2.3vw, 36px) / 1 var(--mono);
+  letter-spacing: -0.07em;
+}
+.sy-row__line {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.sy-row__go {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.sy-cmd--idle {
+  margin-top: 26px;
+  margin-bottom: 0;
+}
+.sy-cmd--idle .sy-caret {
+  width: 9px;
+  height: 16px;
+}
+
+@media (max-width: 900px) {
+  .sy-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sy-cols article + article {
+    border-left: 0;
+    border-top: 1px dashed var(--line);
+  }
+  .sy-row {
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+  }
+  .sy-row__perm,
+  .sy-row__tools {
+    display: none;
+  }
+  .sy-row__line {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+
+/* The ask, as one more command. */
+.sy-hire {
+  display: grid;
+  gap: 8px;
+  margin: clamp(40px, 8vh, 90px) var(--gut) 0;
+  padding: clamp(20px, 4vh, 40px) clamp(16px, 2.4vw, 40px);
+  border: 1px solid var(--g);
+  text-decoration: none;
+  transition: background 0.3s, color 0.3s;
+}
+.sy-hire .sy-cmd {
+  margin: 0;
+}
+.sy-hire b {
+  font: 700 clamp(24px, 4.4vw, 74px) / 1 var(--mono);
+  letter-spacing: -0.07em;
+}
+.sy-hire b i {
+  display: inline-block;
+  font-style: normal;
+  transition: transform 0.4s var(--ease);
+}
+.sy-hire > span:last-child {
+  color: var(--dim);
+}
+.sy-hire:hover,
+.sy-hire:focus-visible {
+  background: var(--g);
+  color: #030504;
+}
+.sy-hire:hover .sy-cmd,
+.sy-hire:hover > span:last-child {
+  color: rgba(3, 5, 4, 0.75);
+}
+.sy-hire:hover b i {
+  transform: translateX(12px);
+}
+.pg--sys .faq {
+  margin-top: clamp(40px, 8vh, 90px);
+  border-top-style: dashed;
+}

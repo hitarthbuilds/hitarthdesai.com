@@ -1,0 +1,84 @@
+/* Quick answers. It takes the colours and the display face of whichever page it is on. */
+.faq {
+  padding: clamp(50px, 10vh, 120px) var(--gut);
+  border-top: 1px solid var(--rule, currentColor);
+}
+.faq__kick {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.faq__kick b {
+  color: var(--acc, inherit);
+}
+.faq__title {
+  max-width: 14em;
+  margin-top: 14px;
+  font: 800 clamp(34px, 5.2vw, 96px) / 0.92 var(--disp);
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+.faq__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(24px, 4vw, 70px);
+  margin: clamp(26px, 5vh, 56px) 0 0;
+}
+.faq__list > div {
+  padding: 18px 0 22px;
+  border-top: 1px solid var(--rule, currentColor);
+}
+.faq__list dt {
+  font: 700 clamp(18px, 1.45vw, 23px) / 1.18 var(--sans);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.faq__list dd {
+  max-width: 36em;
+  margin: 8px 0 0;
+  font-size: clamp(15px, 1.1vw, 17px);
+  line-height: 1.5;
+  color: var(--soft, inherit);
+}
+@media (max-width: 900px) {
+  .faq__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Each page sets the title in its own face. */
+.pg--price .faq__title {
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+.pg--about .faq {
+  border-top-width: 2px;
+}
+.pg--about .faq__list > div {
+  border-top-width: 2px;
+}
+.pg--about .faq__kick b {
+  color: inherit;
+}
+/* Black on the red, at full strength: anything fainter is hard to read here. */
+.pg--about .faq__list dd {
+  color: #0b0b0b;
+  font-weight: 500;
+}
+.pg--about .faq__title {
+  font: 400 clamp(44px, 8vw, 150px) / 0.9 var(--poster);
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.pg--sys .faq__title {
+  font-weight: 700;
+  font-size: clamp(26px, 4.4vw, 74px);
+  letter-spacing: -0.07em;
+}
+.pg--sys .faq__title::before {
+  content: "> ";
+  opacity: 0.6;
+}
+.pg--sys .faq__list dt {
+  letter-spacing: -0.03em;
+}
