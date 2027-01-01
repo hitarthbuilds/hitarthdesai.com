@@ -12,7 +12,7 @@
   --ink: #0d0c0b;
   --ink-dim: rgba(13, 12, 11, 0.64);
   --ink-line: rgba(13, 12, 11, 0.16);
-  --acc: #d2ff3a;
+  --acc: #ff4d1f;
   --good: #3ddc84;
   --warn: #ffb020;
 
@@ -467,7 +467,7 @@ html.is-traveling .cursor {
   top: -80px;
   z-index: 400;
   padding: 12px 16px;
-  background: var(--acc, #d2ff3a);
+  background: var(--acc, #ff4d1f);
   color: #0a0a0a;
   font: 700 12px/1 var(--mono);
   letter-spacing: 0.08em;

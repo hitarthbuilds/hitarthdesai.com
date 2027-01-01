@@ -30,8 +30,8 @@ export const pages: Page[] = [
   { href: "/systems", slug: "systems", label: "Systems", kicker: "The AI layer", bg: "#030504", ink: "#7dffa0", kind: "rows" },
   { href: "/blog", slug: "notes", label: "Notes", kicker: "Field notes, in full", bg: "#efe9dc", ink: "#15130f", kind: "sheet" },
   { href: "/pricing", slug: "pricing", label: "Pricing", kicker: "Two plans and a quote builder", bg: "#0f3d2e", ink: "#f6f1e3", kind: "feed" },
-  { href: "/about", slug: "about", label: "About", kicker: "Engineer, lifter, guitarist", bg: "#e5231b", ink: "#0b0b0b", kind: "iris" },
-  { href: "/contact", slug: "contact", label: "Contact", kicker: "Start a project", bg: "#d2ff3a", ink: "#0a0a0a", kind: "slash" },
+  { href: "/about", slug: "about", label: "About", kicker: "Engineer, lifter, guitarist", bg: "#d9d6cd", ink: "#0b0b0b", kind: "iris" },
+  { href: "/contact", slug: "contact", label: "Contact", kicker: "Start a project", bg: "#ff4d1f", ink: "#0a0a0a", kind: "slash" },
 ];
 
 export const pageBy = (href: string) => pages.find((p) => p.href === href) ?? pages[0];

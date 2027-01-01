@@ -1,7 +1,7 @@
 /* ──────────────────────────────────────────────────────────────
    Home, first screen: the person.
    His name fills the screen and he stands in front of half of it. A lens follows the pointer:
-   inside it the photograph is a halftone print and everything white is lime.
+   inside it the photograph is a halftone print and everything white takes the accent.
    Scrolling opens the lens until it has taken the whole screen, then the client work slides over.
    ────────────────────────────────────────────────────────────── */
 .hme-wrap {

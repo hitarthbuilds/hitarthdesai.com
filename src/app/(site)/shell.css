@@ -97,6 +97,21 @@ html.motion:not(.is-ready) .nav {
 .nav__menu {
   display: none;
 }
+/* The contact page's ground is the accent itself, and white comes out of the blend as a pale blue on it.
+   So there the bar is set in the ground's own colour: the blend makes it black on the ground,
+   and leaves it the accent where the black form passes underneath. */
+html:has(.pg--contact) .nav {
+  color: var(--acc);
+}
+html:has(.pg--contact) .nav__cta,
+html:has(.pg--contact) .nav__menu {
+  border-color: currentColor;
+}
+html:has(.pg--contact) .nav__cta:hover,
+html:has(.pg--contact) .nav__menu:hover {
+  background: var(--acc);
+  color: #000;
+}
 .nav__cta i {
   display: none;
   font-style: normal;

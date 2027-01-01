@@ -2,16 +2,16 @@
    Admin panel, sign-in and unsubscribe. The only stylesheet in the (engine) document, so it carries
    its own reset and defines every variable it uses.
 
-   The site's language, turned into a tool: black, bone and one acid lime; Unbounded 800 in sentence
+   The site's language, turned into a tool: black, bone and one vermilion; Unbounded 800 in sentence
    case for titles and figures, Hanken Grotesk for reading, JetBrains Mono for small tracked labels;
    hard edges, thick rules, pill buttons, solid blocks, and rows that invert under the pointer.
 
    Everything is scoped under .adm. Colours are only ever used through the variables below, so a page
    never has to know which look is on:
-     - dark (default): bone on black, lime as text, line or fill.
-     - light (data-theme="light"): black on bone. Lime has no contrast against bone, so it is only ever
+     - dark (default): bone on black, vermilion as text, line or fill.
+     - light (data-theme="light"): black on bone. The accent is too loud for small type on bone, so it is only ever
        a fill behind black text. Use --accent for a fill (with --on-accent on it) and --accent-ink for
-       accent-coloured text, strokes and outlines: it is lime in the dark look and black in the light.
+       accent-coloured text, strokes and outlines: it is vermilion in the dark look and black in the light.
    The two palettes are written once (--d-*, --l-*) and mapped onto the working names in four places:
    the look itself, the zones that are always dark (the sidebar, the income gauge, the sign-in card),
    and whatever the pointer is over, which takes the opposite palette.
@@ -19,10 +19,10 @@
 html,body{margin:0;background:#0a0a0a}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html:has(.adm-shell):has(.adm[data-theme=light]),html:has(.adm-shell):has(.adm[data-theme=light]) body{background:#f5f5f0}
-html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
+html:has(.adm-gate),html:has(.adm-gate) body{background:#ff4d1f}
 
 .adm{
-  --lime:#d2ff3a;--black:#0a0a0a;--bone:#f5f5f0;
+  --hot:#ff4d1f;--black:#0a0a0a;--bone:#f5f5f0;
   --display:var(--f-disp),"Arial Black","Helvetica Neue",Arial,sans-serif;
   --sans:var(--f-sans),"Helvetica Neue",Arial,sans-serif;
   --mono:var(--f-mono),ui-monospace,"SF Mono",Menlo,Consolas,monospace;
@@ -33,7 +33,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 
   --d-bg:#0a0a0a;--d-card:#131312;--d-card2:#1f1f1d;--d-field:#050505;
   --d-ink:#f5f5f0;--d-ink2:#c8c8c1;--d-mute:#98988f;--d-line:rgba(245,245,240,.14);--d-line2:rgba(245,245,240,.4);
-  --d-accent-bg:rgba(210,255,58,.12);--d-accent-line:rgba(210,255,58,.5);--d-accent-ink:#d2ff3a;
+  --d-accent-bg:rgba(255,77,31,.12);--d-accent-line:rgba(255,77,31,.5);--d-accent-ink:#ff4d1f;
   --d-good:#3ddc84;--d-good-bg:rgba(61,220,132,.1);--d-good-line:rgba(61,220,132,.4);
   --d-warn:#ffb020;--d-warn-bg:rgba(255,176,32,.1);--d-warn-line:rgba(255,176,32,.4);
   --d-bad:#ff7464;--d-bad-bg:rgba(255,116,100,.11);--d-bad-line:rgba(255,116,100,.42);
@@ -42,7 +42,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 
   --l-bg:#f5f5f0;--l-card:#fdfdfa;--l-card2:#e6e6df;--l-field:#ffffff;
   --l-ink:#0a0a0a;--l-ink2:#33332f;--l-mute:#5f5f58;--l-line:rgba(10,10,10,.14);--l-line2:rgba(10,10,10,.5);
-  --l-accent-bg:rgba(210,255,58,.6);--l-accent-line:rgba(10,10,10,.6);--l-accent-ink:#0a0a0a;
+  --l-accent-bg:rgba(255,77,31,.6);--l-accent-line:rgba(10,10,10,.6);--l-accent-ink:#0a0a0a;
   --l-good:#0b6b3a;--l-good-bg:rgba(11,107,58,.09);--l-good-line:rgba(11,107,58,.4);
   --l-warn:#855200;--l-warn-bg:rgba(133,82,0,.1);--l-warn-line:rgba(133,82,0,.4);
   --l-bad:#b3261e;--l-bad-bg:rgba(179,38,30,.08);--l-bad-line:rgba(179,38,30,.4);
@@ -61,7 +61,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 .adm,.adm .adm-side,.adm .goal-card,.adm .adm-gate-card,.adm[data-theme=light] .stats>:first-child{
   --bg:var(--d-bg);--card:var(--d-card);--card2:var(--d-card2);--field:var(--d-field);
   --ink:var(--d-ink);--ink2:var(--d-ink2);--mute:var(--d-mute);--line:var(--d-line);--line2:var(--d-line2);
-  --accent:var(--lime);--on-accent:var(--black);--accent-bg:var(--d-accent-bg);--accent-line:var(--d-accent-line);--accent-ink:var(--d-accent-ink);
+  --accent:var(--hot);--on-accent:var(--black);--accent-bg:var(--d-accent-bg);--accent-line:var(--d-accent-line);--accent-ink:var(--d-accent-ink);
   --good:var(--d-good);--good-bg:var(--d-good-bg);--good-line:var(--d-good-line);
   --warn:var(--d-warn);--warn-bg:var(--d-warn-bg);--warn-line:var(--d-warn-line);
   --bad:var(--d-bad);--bad-bg:var(--d-bad-bg);--bad-line:var(--d-bad-line);
@@ -73,7 +73,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 .adm[data-theme=light],.adm:not([data-theme=light]) .stats>:first-child{
   --bg:var(--l-bg);--card:var(--l-card);--card2:var(--l-card2);--field:var(--l-field);
   --ink:var(--l-ink);--ink2:var(--l-ink2);--mute:var(--l-mute);--line:var(--l-line);--line2:var(--l-line2);
-  --accent:var(--lime);--on-accent:var(--black);--accent-bg:var(--l-accent-bg);--accent-line:var(--l-accent-line);--accent-ink:var(--l-accent-ink);
+  --accent:var(--hot);--on-accent:var(--black);--accent-bg:var(--l-accent-bg);--accent-line:var(--l-accent-line);--accent-ink:var(--l-accent-ink);
   --good:var(--l-good);--good-bg:var(--l-good-bg);--good-line:var(--l-good-line);
   --warn:var(--l-warn);--warn-bg:var(--l-warn-bg);--warn-line:var(--l-warn-line);
   --bad:var(--l-bad);--bad-bg:var(--l-bad-bg);--bad-line:var(--l-bad-line);
@@ -89,7 +89,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
   .adm :is(.adm-nav a:not([aria-current]):hover,.adm-engine:hover,.adm-out:hover,.adm-theme:hover,.goal-link:hover .goal-card){
     --bg:var(--l-bg);--card:var(--l-card);--card2:var(--l-card2);--field:var(--l-field);
     --ink:var(--l-ink);--ink2:var(--l-ink2);--mute:var(--l-mute);--line:var(--l-line);--line2:var(--l-line2);
-    --accent:var(--lime);--on-accent:var(--black);--accent-bg:var(--l-accent-bg);--accent-line:var(--l-accent-line);--accent-ink:var(--l-accent-ink);
+    --accent:var(--hot);--on-accent:var(--black);--accent-bg:var(--l-accent-bg);--accent-line:var(--l-accent-line);--accent-ink:var(--l-accent-ink);
     --good:var(--l-good);--good-bg:var(--l-good-bg);--good-line:var(--l-good-line);
     --warn:var(--l-warn);--warn-bg:var(--l-warn-bg);--warn-line:var(--l-warn-line);
     --bad:var(--l-bad);--bad-bg:var(--l-bad-bg);--bad-line:var(--l-bad-line);
@@ -100,7 +100,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
   .adm[data-theme=light] :is(tbody tr:not(:has(td.empty)):hover,.step:not(.step-first):hover,.chips a:not([aria-current]):hover,.set-rail nav a:hover,.adm-back a:hover){
     --bg:var(--d-bg);--card:var(--d-card);--card2:var(--d-card2);--field:var(--d-field);
     --ink:var(--d-ink);--ink2:var(--d-ink2);--mute:var(--d-mute);--line:var(--d-line);--line2:var(--d-line2);
-    --accent:var(--lime);--on-accent:var(--black);--accent-bg:var(--d-accent-bg);--accent-line:var(--d-accent-line);--accent-ink:var(--d-accent-ink);
+    --accent:var(--hot);--on-accent:var(--black);--accent-bg:var(--d-accent-bg);--accent-line:var(--d-accent-line);--accent-ink:var(--d-accent-ink);
     --good:var(--d-good);--good-bg:var(--d-good-bg);--good-line:var(--d-good-line);
     --warn:var(--d-warn);--warn-bg:var(--d-warn-bg);--warn-line:var(--d-warn-line);
     --bad:var(--d-bad);--bad-bg:var(--d-bad-bg);--bad-line:var(--d-bad-line);
@@ -109,16 +109,17 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
     color-scheme:dark;
   }
 }
-/* Lime ground: the step to do next and the section you are in. Black on lime, so the accent here is black. */
+/* Accent ground: the step to do next and the section you are in. Black on vermilion, so the accent here is black,
+   and the status colours are dark enough to read on it. */
 .adm .step-first,.adm .adm-nav a[aria-current=page]{
-  --bg:var(--lime);--card:var(--lime);--card2:#c0ec24;--field:var(--bone);
-  --ink:#0a0a0a;--ink2:#20260a;--mute:#3d4714;--line:rgba(10,10,10,.2);--line2:rgba(10,10,10,.55);
-  --accent:#0a0a0a;--on-accent:var(--lime);--accent-bg:rgba(10,10,10,.1);--accent-line:rgba(10,10,10,.6);--accent-ink:#0a0a0a;
-  --good:#0a5c32;--good-bg:rgba(10,92,50,.12);--good-line:rgba(10,92,50,.45);
-  --warn:#6b4200;--warn-bg:rgba(107,66,0,.12);--warn-line:rgba(107,66,0,.45);
-  --bad:#9a1c14;--bad-bg:rgba(154,28,20,.1);--bad-line:rgba(154,28,20,.45);
-  --info:#20260a;--info-bg:rgba(10,10,10,.06);--info-line:rgba(10,10,10,.3);
-  --solid:#0a0a0a;--on-solid:var(--lime);
+  --bg:var(--hot);--card:var(--hot);--card2:#eb4216;--field:var(--bone);
+  --ink:#0a0a0a;--ink2:#1c0a05;--mute:#240b04;--line:rgba(10,10,10,.2);--line2:rgba(10,10,10,.55);
+  --accent:#0a0a0a;--on-accent:var(--hot);--accent-bg:rgba(10,10,10,.1);--accent-line:rgba(10,10,10,.6);--accent-ink:#0a0a0a;
+  --good:#031a0c;--good-bg:rgba(3,26,12,.08);--good-line:rgba(3,26,12,.55);
+  --warn:#1c1000;--warn-bg:rgba(28,16,0,.08);--warn-line:rgba(28,16,0,.55);
+  --bad:#2b0402;--bad-bg:rgba(43,4,2,.08);--bad-line:rgba(43,4,2,.55);
+  --info:#1c0a05;--info-bg:rgba(10,10,10,.06);--info-line:rgba(10,10,10,.3);
+  --solid:#0a0a0a;--on-solid:var(--hot);
   color-scheme:light;
 }
 
@@ -126,7 +127,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 .adm *{cursor:auto}
 .adm a,.adm button,.adm summary,.adm select,.adm label.check,.adm label.check *{cursor:pointer}
 .adm input,.adm textarea{cursor:text}
-.adm ::selection{background:var(--lime);color:var(--black)}
+.adm ::selection{background:var(--hot);color:var(--black)}
 .adm :focus-visible{outline:3px solid var(--accent-ink);outline-offset:2px}
 .adm h1{font:800 clamp(32px,5vw,72px)/.94 var(--display);letter-spacing:-.065em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
 .adm h1 em{font-style:normal}
@@ -155,7 +156,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 .adm-side{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;background:var(--side);color:var(--ink);border-right:2px solid var(--ink);overflow-y:auto;scrollbar-width:none}
 .adm-side::-webkit-scrollbar{display:none}
 .adm .adm-brand{flex:none;display:flex;align-items:center;gap:13px;padding:20px 20px 19px;border-bottom:2px solid var(--ink);color:var(--ink);text-decoration:none}
-.adm-mark{display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--lime);color:var(--black);font:800 21px/1 var(--display);letter-spacing:-.06em;transition:rotate .6s var(--ease),scale .6s var(--ease)}
+.adm-mark{display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--hot);color:var(--black);font:800 21px/1 var(--display);letter-spacing:-.06em;transition:rotate .6s var(--ease),scale .6s var(--ease)}
 .adm .adm-brand:hover{color:var(--ink)}
 .adm-brand:hover .adm-mark{rotate:-10deg;scale:1.08}
 .adm-brand b{display:block;font:700 15px/1.1 var(--display);letter-spacing:-.055em;white-space:nowrap}
@@ -244,14 +245,14 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 .adm .goal-facts dt{font:500 10px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .adm .goal-facts dd{margin:6px 0 0;font:800 18px/1 var(--display);letter-spacing:-.06em}
 
-/* ───────── what to do next: the first step is a lime slab, the rest are ruled rows that invert ───────── */
+/* ───────── what to do next: the first step is a vermilion slab, the rest are ruled rows that invert ───────── */
 .adm .steps-next{list-style:none;margin:0;padding:0;display:grid}
 .adm .step{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;grid-template-areas:"n what worth moves" ". read read read";align-items:center;gap:0 20px;padding:17px 18px;border-bottom:2px solid var(--ink);background:transparent;color:var(--ink);transition:padding .5s var(--ease)}
 .adm .step:not(.step-first):first-child,.adm .step-first+.step{border-top:2px solid var(--ink)}
 @media (hover:hover){.adm .step:not(.step-first):hover{background:var(--bg);padding-left:28px}}
 .adm .step:not(.step-first) .btn-primary{background-color:transparent;border-color:var(--ink);color:var(--ink);--fill:var(--solid);--on-fill:var(--on-solid)}
 .adm .step:not(.step-first):hover .btn-primary{background-color:var(--solid);color:var(--on-solid)}
-.adm .step:not(.step-first):hover .btn-primary:hover{--fill:var(--lime);--on-fill:var(--black);color:var(--black)}
+.adm .step:not(.step-first):hover .btn-primary:hover{--fill:var(--hot);--on-fill:var(--black);color:var(--black)}
 .adm .step-n{grid-area:n;font:500 12px/1 var(--mono);letter-spacing:.08em;color:var(--mute)}
 .adm .step-what{grid-area:what;min-width:0}
 .adm .step-what h2{font-size:15.5px;margin:0;overflow-wrap:anywhere}
@@ -380,7 +381,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 .adm .btn{--fill:var(--solid);--on-fill:var(--on-solid);position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:0 17px;border:1px solid color-mix(in srgb,var(--ink) 58%,transparent);border-radius:999px;background:linear-gradient(var(--fill),var(--fill)) 50% 100%/100% 0 no-repeat transparent;color:var(--ink);font:500 11px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;text-decoration:none;box-shadow:none;transition:background-size .4s var(--ease),color .2s,border-color .2s,transform .1s;list-style:none}
 .adm .btn:hover{background-size:100% 100%;border-color:var(--fill);color:var(--on-fill);text-decoration:none}
 .adm .btn:active{transform:translateY(1px)}
-.adm .btn-primary{--fill:var(--lime);--on-fill:var(--black);background-color:var(--solid);border-color:var(--solid);color:var(--on-solid)}
+.adm .btn-primary{--fill:var(--hot);--on-fill:var(--black);background-color:var(--solid);border-color:var(--solid);color:var(--on-solid)}
 .adm .btn-primary:hover{border-color:var(--accent-ink)}
 .adm .btn-go{--fill:var(--solid);--on-fill:var(--on-solid);background-color:var(--accent);border-color:var(--accent-ink);color:var(--on-accent)}
 .adm .btn-quiet{--fill:var(--card2);--on-fill:var(--ink);border-color:transparent;color:var(--ink2)}
@@ -398,7 +399,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 .adm .btn-col .btn-pair{grid-template-columns:1fr 1fr;gap:8px}
 
 /* The one big button of a page that has only one: sign-in and unsubscribe. */
-.adm .door{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;margin-top:18px;padding:16px 18px;border:0;border-radius:0;background:var(--lime);color:var(--black);text-align:left;font:800 clamp(19px,2.3vw,30px)/1.05 var(--display);letter-spacing:-.065em;transition:background .25s,padding .45s var(--ease)}
+.adm .door{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;margin-top:18px;padding:16px 18px;border:0;border-radius:0;background:var(--hot);color:var(--black);text-align:left;font:800 clamp(19px,2.3vw,30px)/1.05 var(--display);letter-spacing:-.065em;transition:background .25s,padding .45s var(--ease)}
 .adm .door i{flex:none;font-style:normal;font-weight:300;transition:translate .45s var(--ease)}
 .adm .door:hover:not(:disabled){padding-left:26px;background:var(--bone)}
 .adm .door:hover:not(:disabled) i{translate:8px 0}
@@ -417,7 +418,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 .adm .mailcheck.ok{color:var(--good)}
 .adm .mailcheck.bad{color:var(--bad)}
 
-/* ───────── filters: the one you are on is lime ───────── */
+/* ───────── filters: the one you are on takes the accent ───────── */
 .adm .chips{display:flex;gap:6px;flex-wrap:wrap}
 .adm .chips a{display:inline-flex;align-items:center;gap:9px;min-height:38px;padding:0 15px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--ink);font:500 11px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
 .adm .chips a:hover{background:var(--bg);border-color:var(--bg);color:var(--ink)}
@@ -514,7 +515,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 .adm .daychart-day:nth-child(-n+4) .daychart-tip{left:0;transform:none}
 .adm .daychart-day:nth-last-child(-n+3) .daychart-tip{left:auto;right:0;transform:none}
 .adm .daychart-axis{display:flex;justify-content:space-between;font:500 10.5px/1.6 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-top:8px}
-/* Analytics: narrowing steps, rate tables, the month chart's two tones. A lime bar carries a black edge in the light look. */
+/* Analytics: narrowing steps, rate tables, the month chart's two tones. An accent bar carries a black edge in the light look. */
 .adm .funnel{list-style:none;margin:0;padding:0;display:grid;gap:11px}
 .adm .funnel li{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) minmax(64px,auto) 52px;gap:14px;align-items:center;font-size:14px}
 .adm .funnel-bar{display:block;height:22px;background:var(--line)}
@@ -528,7 +529,7 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 .adm .meter{display:inline-block;width:56px;height:4px;margin-right:10px;vertical-align:middle;background:var(--line)}
 .adm .meter i{display:block;height:100%;background:var(--ink)}
 .adm .muted .meter i{background:var(--mute)}
-.adm b.hit{display:inline-block;padding:1px 7px;background:var(--lime);color:var(--black);font-weight:700}
+.adm b.hit{display:inline-block;padding:1px 7px;background:var(--hot);color:var(--black);font-weight:700}
 .adm .ranks b.up{color:var(--good)}
 .adm .ranks b.down{color:var(--bad)}
 .adm .switch.verdict,.adm #pace{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
@@ -570,22 +571,22 @@ html:has(.adm-gate),html:has(.adm-gate) body{background:#d2ff3a}
 .adm .adm-narrow .notice{margin-top:18px}
 .adm .adm-narrow .door{margin-top:24px}
 
-/* ───────── sign-in: the contact page's lime, the title across it, the way in on a black card ───────── */
-.adm .adm-gate{--gut:clamp(18px,3.4vw,60px);position:relative;display:grid;grid-template-rows:auto 1fr;gap:clamp(20px,4vh,44px);min-height:100svh;padding:clamp(20px,3.4vh,34px) var(--gut) clamp(24px,6vh,60px);background:var(--lime);color:var(--black);overflow:hidden}
-.adm .adm-gate ::selection{background:var(--black);color:var(--lime)}
+/* ───────── sign-in: the contact page's colour, the title across it, the way in on a black card ───────── */
+.adm .adm-gate{--gut:clamp(18px,3.4vw,60px);position:relative;display:grid;grid-template-rows:auto 1fr;gap:clamp(20px,4vh,44px);min-height:100svh;padding:clamp(20px,3.4vh,34px) var(--gut) clamp(24px,6vh,60px);background:var(--hot);color:var(--black);overflow:hidden}
+.adm .adm-gate ::selection{background:var(--black);color:var(--hot)}
 .adm .adm-gate-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;padding-bottom:10px;border-bottom:2px solid var(--black);font:700 11px/1.45 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--black)}
 .adm .adm-gate-grid{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,5fr);gap:clamp(20px,3.4vw,60px);align-items:end}
 .adm .adm-gate h1{font:800 min(12vw,27vh)/.9 var(--display);letter-spacing:-.085em;overflow-wrap:normal;text-wrap:nowrap;-webkit-user-select:none;user-select:none}
 .adm .adm-gate h1 span{display:block;white-space:nowrap;animation:adm-in 1.1s var(--ease) backwards}
 .adm .adm-gate h1 span:nth-child(2){margin-left:.32em;animation-delay:.1s}
 .adm .adm-gate h1 span:nth-child(2)::after{content:"."}
-.adm .adm-gate-badge{position:absolute;right:var(--gut);top:clamp(70px,12vh,120px);width:min(13vw,20vh);aspect-ratio:1;border-radius:50%;background:var(--black);color:var(--lime)}
+.adm .adm-gate-badge{position:absolute;right:var(--gut);top:clamp(70px,12vh,120px);width:min(13vw,20vh);aspect-ratio:1;border-radius:50%;background:var(--black);color:var(--hot)}
 .adm .adm-gate-badge svg{display:block;width:100%;height:100%;animation:adm-turn 14s linear infinite}
 .adm .adm-gate-badge text{font:700 10.4px var(--mono);letter-spacing:.13em;text-transform:uppercase;fill:currentColor}
 .adm .adm-gate-badge b{position:absolute;inset:0;display:grid;place-items:center;font:800 min(4.6vw,7vh)/1 var(--display);letter-spacing:-.06em}
 .adm .adm-gate-card{display:grid;gap:14px;padding:clamp(16px,2vw,28px);background:var(--black);color:var(--ink);box-shadow:10px 10px 0 rgba(10,10,10,.22);animation:adm-rise 1s var(--ease) .25s backwards}
-.adm .adm-gate-card ::selection{background:var(--lime);color:var(--black)}
-.adm .adm-gate-head{display:flex;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line2);font:500 11px/1.45 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--lime)}
+.adm .adm-gate-card ::selection{background:var(--hot);color:var(--black)}
+.adm .adm-gate-head{display:flex;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line2);font:500 11px/1.45 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--hot)}
 .adm .adm-gate-head span{color:var(--ink2)}
 .adm .adm-gate-card form{display:grid;gap:0}
 .adm .adm-gate-card label{margin-top:0}

@@ -1,18 +1,18 @@
 /* ──────────────────────────────────────────────────────────────
-   Contact. Acid lime and black. Nothing else.
+   Contact. The accent and black. Nothing else.
    ────────────────────────────────────────────────────────────── */
 .pg--contact {
-  --lime: #d2ff3a;
+  --hot: #ff4d1f;
   --fg: #0a0a0a;
-  --bg: #d2ff3a;
+  --bg: #ff4d1f;
   --soft: rgba(10, 10, 10, 0.72);
   --rule: #0a0a0a;
-  background: var(--lime);
+  background: var(--hot);
   color: #0a0a0a;
 }
 .pg--contact ::selection {
   background: #0a0a0a;
-  color: var(--lime);
+  color: var(--hot);
 }
 .ct-hero {
   padding: 104px var(--gut) clamp(30px, 6vh, 60px);
@@ -91,7 +91,7 @@ html.motion:not(.is-ready) .ct-hero * {
   font-weight: 700;
 }
 
-/* The form: a black slab on the lime. */
+/* The form: a black slab on the colour. */
 .ct-form {
   display: grid;
   gap: 14px;
@@ -105,7 +105,7 @@ html.motion:not(.is-ready) .ct-hero * {
   from { opacity: 0; transform: translateY(40px); }
 }
 .ct-form ::selection {
-  background: var(--lime);
+  background: var(--hot);
   color: #0a0a0a;
 }
 .ct-form__head {
@@ -114,7 +114,7 @@ html.motion:not(.is-ready) .ct-hero * {
   gap: 12px;
   padding-bottom: 10px;
   border-bottom: 1px solid rgba(245, 245, 240, 0.28);
-  color: var(--lime);
+  color: var(--hot);
 }
 .ct-form__head span {
   color: rgba(245, 245, 240, 0.62);
@@ -155,13 +155,13 @@ html.motion:not(.is-ready) .ct-hero * {
 }
 .ct-chips button:hover,
 .ct-when button:hover {
-  border-color: var(--lime);
-  color: var(--lime);
+  border-color: var(--hot);
+  color: var(--hot);
 }
 .ct-chips button[aria-pressed="true"],
 .ct-when button[aria-pressed="true"] {
-  border-color: var(--lime);
-  background: var(--lime);
+  border-color: var(--hot);
+  background: var(--hot);
   color: #0a0a0a;
 }
 .ct-row {
@@ -195,12 +195,12 @@ html.motion:not(.is-ready) .ct-hero * {
 .ct-form input:focus-visible,
 .ct-form textarea:focus-visible {
   outline: 0;
-  border-color: var(--lime);
+  border-color: var(--hot);
   background: #0a0a0a;
-  box-shadow: 0 0 0 3px rgba(210, 255, 58, 0.25);
+  box-shadow: 0 0 0 3px rgba(255, 77, 31, 0.3);
 }
 .ct-form button:focus-visible {
-  outline: 2px solid var(--lime);
+  outline: 2px solid var(--hot);
   outline-offset: 3px;
 }
 .ct-when {
@@ -226,7 +226,7 @@ html.motion:not(.is-ready) .ct-hero * {
   gap: 16px;
   padding: 14px 18px;
   border: 0;
-  background: var(--lime);
+  background: var(--hot);
   color: #0a0a0a;
   font: 800 clamp(24px, 2.6vw, 40px) / 1 var(--disp);
   letter-spacing: -0.06em;
@@ -258,12 +258,12 @@ html.motion:not(.is-ready) .ct-hero * {
   min-height: 340px;
 }
 .ct-form--sent .mono {
-  color: var(--lime);
+  color: var(--hot);
 }
 .ct-sent {
   font: 800 clamp(30px, 3.4vw, 56px) / 0.96 var(--disp);
   letter-spacing: -0.07em;
-  color: var(--lime);
+  color: var(--hot);
 }
 
 /* One client, in their words, under the form. */
@@ -313,7 +313,7 @@ html.motion:not(.is-ready) .ct-hero * {
 }
 .ct-way:hover,
 .ct-way:focus-visible {
-  color: var(--lime);
+  color: var(--hot);
   padding-left: calc(var(--gut) + 2vw);
 }
 .ct-way:hover::before,
@@ -367,7 +367,7 @@ html.motion:not(.is-ready) .ct-hero * {
 }
 .ct-else a:hover {
   background: #0a0a0a;
-  color: var(--lime);
+  color: var(--hot);
 }
 
 @media (max-width: 1100px) {
